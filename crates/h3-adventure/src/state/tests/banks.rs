@@ -26,7 +26,7 @@ use crate::ruleset::{
     BankDef, BankLevelDef, BankQuestion, ObjectKindDef, ObjectTypeDef, OnceBonus, Visit,
 };
 use crate::setup::{Holds, ObjectSetup};
-use crate::state::Resolved;
+use crate::state::{GuardKind, Resolved, TileGlance};
 use crate::testing::{
     FLYING, GNOLL, PEASANT, PIKEMAN, WATER_WALKING, WOLF, coasted, hero_at, hero_details, key,
     started, stream, world,
@@ -744,6 +744,55 @@ fn a_bank_shows_the_team_that_visited_it_its_hint_and_nothing_more() {
     )));
     assert_eq!(view(&rules, &s, RED), (true, None));
     assert_eq!(view(&rules, &s, BLUE), (true, None));
+}
+
+// covers: ADV-INF-009, ADV-BNK-006
+#[test]
+fn a_bank_s_popup_names_each_kind_of_its_guards_to_the_team_that_visited_it() {
+    let rules = rules();
+    let heroes = store(hero());
+    let context = (&rules.0, &rules.1, &heroes[..]);
+    let mut s = bank(&rules, "t:utopia");
+    let told = |s: &AdventureState, player| s.tile_glance(&rules.1, player, AT);
+    let glance = |guards: &[(CreatureTypeId, u32)]| {
+        let kind = |&(creature, count): &(CreatureTypeId, u32)| GuardKind {
+            creature,
+            count_word: word(&rules, count),
+        };
+        Some(TileGlance {
+            diggable: false,
+            guards: guards.iter().map(kind).collect(),
+            seer: None,
+        })
+    };
+    // Not visited: no guards; blue, who has not explored a tile of it, nothing at all.
+    assert_eq!(told(&s, RED), glance(&[]));
+    assert_eq!(told(&s, BLUE), None);
+    // Visited: its five stacks of two as one kind of ten.
+    step(&rules, &mut s, &heroes);
+    assert_eq!(told(&s, RED), glance(&[(PEASANT, 10)]));
+    // What a battle left, each kind by its first stack's place, its stacks together.
+    let survivors = [
+        stack(1, PIKEMAN, 1),
+        stack(4, PEASANT, 6),
+        stack(6, PIKEMAN, 5),
+    ];
+    s.end_unowned_battle(context, (HERO, AT), (&survivors, false), &mut Vec::new());
+    assert_eq!(told(&s, RED), glance(&[(PIKEMAN, 6), (PEASANT, 6)]));
+    // None stand.
+    s.end_unowned_battle(context, (HERO, AT), (&[], true), &mut Vec::new());
+    assert_eq!(told(&s, RED), glance(&[]));
+    // The land beside it can be dug, a tile off the map tells nothing.
+    let free = Pos::new(AT.x + 5, AT.y + 1, AT.level);
+    reveal(&mut s.explored[usize::from(RED.raw())], free, 1);
+    let dug = TileGlance {
+        diggable: true,
+        guards: Vec::new(),
+        seer: None,
+    };
+    assert_eq!(s.tile_glance(&rules.1, RED, free), Some(dug));
+    let off = Pos::new(u16::MAX, 0, 0);
+    assert_eq!(s.tile_glance(&rules.1, RED, off), None);
 }
 
 // covers: ADV-BNK-006

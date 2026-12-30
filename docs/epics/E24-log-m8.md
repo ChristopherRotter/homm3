@@ -2636,3 +2636,82 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   tests on the installation; `ci.yml` 52498603500 all but one property test of the ai lane's (`h3-sim`'s
   `two_games_alike_to_a_player_are_seen_alike`, a random game; nothing of this branch is in its crates).
 - **Sounds:** none new.
+
+### M8, the third look: the others' walks as they happen, and all of them at one's own turn (2026-12-29)
+
+- **The start:** the user's third look by hand (kit 6, parts 3 and 4, 17:44; `QUESTIONS-ANSWERED.md`, MCL-Q336 and MCL-Q193
+  again); `map-client/e24-m8-live`. The client alone: no server, protocol, engine or hash change.
+- **Built** (design-m8 §8.69): `timeline/aside.rs`, a walk drawn aside in the view that stands (`Walking::aside`,
+  `Draw::aside`), what fades where it lies (`Fading`, `Draw::faded`), what is laid at once (under a box or a screen of the
+  host's, `Hosted::overtaken`; more than 3 s behind; the own turn told); `timeline/missed.rs`, one replay of every turn since
+  the viewer's own, a battle against it by its outcome (`Loop::fought_again`); `timeline/before.rs`, the host's word an order
+  alone; `window/met.rs`, the meeting told at once. `timeline/parts.rs`, `Delayed` and `misses_anew` gone.
+- **Order:** what the host tells is taken where it was told, a walk showing or not: a graft waits for the word or box
+  told before it (`Loop::host_first`), a word is no earlier than the graft told before it (`Loop::grafted_at`).
+- **Tests:** `timeline/tests/aside.rs` (20; it takes `before.rs`' place), `missed.rs`, `defends.rs`; the scene's (the picture at
+  the view's middle, moved); `play/tests/attacks.rs` (4; `before.rs` until now), `met.rs` (3), `missed.rs` over the loopback.
+- **Found with it:** a replay run on by `Replay::at` alone keeps each change with its whole loop (`Replay::after` forgets
+  them, which the window calls at each pass). The running map's comparison waited so for maps that stand at an open box
+  or a battle asked of the host, never settled, and was killed at 4.2 GB. It waits for the walks alone now, ten minutes
+  of the map's at most.
+- **Runs on the installation, in windows over a local server:** `defend` (the computer's walk, its battle, Red's own hero fading
+  at its place in the replay), `meet`, `duel`, `judgement-day.online`: every frame read back exact, made afresh the same and the
+  headless loop's; a walk, an attack and the replay after it looked at frame by frame.
+- **The hot seat's window script, `judgement-day.window.txt`:** in step through every hand-over and replay to day 8, then out of
+  step in the battle of its two humans (its result window never comes: a click meant for a strike opens the Troglodytes'
+  box). A build without this change (the third look's other branch) stops at the same command, so the script is out of date
+  there, not the walks; the same game by its commands (`script::tests`) passes. *Left to the lane.*
+- **The waiting view's cost:** a map of 144 x 144 with seven computers' heroes about the viewer's, three turns, each of them walking
+  in the view (`--check` on, its own second composing and reading back counted in): 30 to 37 % of a CPU while waiting, 41 to 43 % in
+  the replay, 12 % standing idle; a frame made in 1.6 ms (median; p95 6.5, max 31.5); 436 MB at its highest in play, 0.3 MB more
+  after three turns. *Myth and Legend* (144 x 144, two levels, eight players), three turns, none of their heroes in sight: 435 MB,
+  flat.
+- **Checks:** `h3-map-view`'s and `h3-map-client`'s tests whole (1300 and 465 of their own; the recordings' among them, none
+  moved), clippy, fmt, the changed modules' coverage in `h3-map-view` whole, `check-arch`, `-docs`, `-stubs`, `-exe-map`, `-lane`.
+- **Sounds:** none new: a walk aside, what fades in it and the replay are silent, as the walks were.
+- **With E24's last task** (#1881, merged into it): a player's walk told step by step kept its hero standing for a moment
+  after each step: he keeps his stride now (`aside::STRIDE_MS`, `Loop::next_known`: what is told by now, in a loop started
+  afresh too). Its Replay Opponent Turn runs on the same replay (`missed::Kept`, `Back`; `Loop::plainly` a single game's). A
+  right press or a hint over another player's walker named the viewer's own hero chosen last (`Loop::selection`).
+
+### M8: the third look, the net part (2026-12-29)
+
+- **The start:** the user's notes of kit 6 (17:44, parts 2 and 5); `map-client/e24-m8-look3-net`, `cross-lane` server and
+  adventure.
+- **Built** (design-m8 §8.70), protocol **v172**: `GameQuery::Ways` (`h3-adventure`'s `search/ways.rs` over the mouse's run, a
+  `Watch` on it; `h3_game::legal_ways`; `wire/game/ways.rs`, `map/game/ways.rs`; `reach/ways.rs`, `timeline/goals.rs`,
+  `window/ways.rs`); `GameSavedBy` (`session/game/saving.rs`, told by `tell_presence`; `Presence::Saved`, `Linked::Saved`);
+  `Lobby::loading`, `Registry::list`, `Saves::listed` and the row's words (`Row::running`).
+- **Tests:** `h3-adventure`'s `search/tests/ways.rs` (each tile's way its own route), `h3-protocol`'s `game_query.rs`,
+  `game_saving.rs`, `setup_load.rs`, `lobby.rs`, `h3-server`'s `saves.rs` and `loads.rs` (the list with both, a made-up
+  list), `h3-map-view`'s `goals.rs` and `clock/tests.rs`, `h3-view`'s and `h3-client`'s rows.
+- **Found with it:** a player named `<SYSTEM>` could write the system's lines; mended. The running loop, set back to before a
+  server's answer, asks again until it has run to it: each stand's ways were asked two or three times, the last answer's trace
+  empty, so a run again of those milliseconds showed other cursors (the window's own check saw it, 10 of 139 changes); asked
+  and kept once a stand now (`Replay::ways_asked`, `Ways::give`).
+- **Runs:** `look3.online.window.sh`, two windows from the main menu over a local server (every frame exact and the headless
+  loop's; stills looked at: both chats, Bob's list of one, the row "My Game (running)"); `route-days.window.txt` in a hot seat's
+  window against the original's recording `game-path`, the cursor drawn: exact but for the hero's waving flag and three of a
+  walk's first 50 ms steps the window did not show in time, as before.
+- **Sounds:** none new.
+
+### M8's close: the last answers, the closure (2026-12-30)
+
+- **The start:** the user's word on M8's nine open questions (00:19, "All as recommended") and on the fourth look (kit 7: "no more issues");
+  `map-client/e24-m8-close` on `map-client/e24-m8-look3` (#1885), `cross-lane` client and server.
+- **Built** (design-m8 §8.71): the server's line in the client's words and at every TCP/IP (`Texts::address`, `Multiplayer::address_line`), the
+  list's last game (`sessions::unreached`), a refused Host's boxes (`Told::NotHosted` with its `Reason`), a newcomer alone seated
+  (`Setup::join`, `Setup::by_arrival`), the winners' names (`Words::team`). The recorded ways stay the original's profile's. No version moves.
+- **Tests:** `h3-protocol`'s `setup.rs` (each panel, an arrival into a freed colour, none left) and `setup_load.rs` (a save's order by
+  arrival with the options closed and open); `h3-view`'s `multiplayer/tests.rs` and `sessions/tests.rs` in both profiles; `h3-client`'s
+  `network/tests.rs`; `h3-map-view`'s `tests/ending.rs`.
+- **Found with it:** the transfer's two windows read swapped since T7a (told in the inbox 2026-12-22): §8.71, `MCL-STUB-54`. The last task's
+  L11 had built a refused Host too, on its own branch (one box, the reason alone): the names and words here are its (`Reason::Games`, `Hosts`),
+  so that the two merge; what differs is GENRLTXT 456's box first, the user's answer.
+- **Closed:** the epic's M8 section and review list to the archive, the queue's entries to theirs, M8's stubs to "The last task", L13.
+- **Not run:** the kit `m8-net` (two originals, 31 shots): the user agreed to do without it.
+- **Checks:** both workflows by hand on the code's head cacf64abc (clients 52639511659: clippy, every test, the coverage gate, Windows' net
+  tests; ci 52639530792: gates, coverage, replays, bench), green; `h3shell.py drawn` of `mp-*` and `net-*`: 149 of 149 drawn shots exact, none
+  moved; `begin.online.window.sh` whole (two windows from the main menu to day 2 and back on their seats, both records the server's; the
+  stage 2 still looked at); `check-docs`, `-arch`, `-stubs`, `-exe-map`, `-rules`, `-lane --cross-lane`.
+- **Sounds:** none new.

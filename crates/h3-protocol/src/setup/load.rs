@@ -11,20 +11,22 @@
 //!   the save's ([`Setup::given`]).
 //! - **The colours** as the original gives them (`scenario_players_init` 0x584CBB's two passes;
 //!   MCL-Q198 (a): by nobody's name or old seat): the save's humans' in colour order to the slots in
-//!   the order they came, then the others. A newcomer while the host shows the options takes the
-//!   first free one in colour order (0x58A168).
+//!   the order they came, then the others. A newcomer takes the first free one of these alone
+//!   (MCL-Q130 (b)), while the host shows the options the first free one in colour order (0x58A168).
 //! - **Load** ([`Setup::load`]): the host's, with a save selected and two slots with a colour; the
 //!   host's own slot needs none (the original skips a new game's 531). A save's human whose colour
 //!   nobody took is the computer's, with no word (MCL-Q199 (a)), as the state's rows show before.
 
 use alloc::boxed::Box;
+use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
-use super::{Bounds, Setup, is_player_name, summary_fits};
+use super::{Bounds, Setup, named, summary_fits};
 use crate::session::{ConnId, Outbound, reply};
 use crate::wire::save::{SavedGame, SavedSeat, is_save_name};
 use crate::wire::setup::{
-    DIFFICULTIES, FACTIONS, HANDICAPS, MapSummary, SLOTS, SetupCause, SetupHeroes, SetupRecord,
+    DIFFICULTIES, FACTIONS, HANDICAPS, MapSummary, PLAYER_CHARS, SLOTS, SetupCause, SetupHeroes,
+    SetupRecord,
 };
 use crate::wire::{Refusal, ServerMessage};
 
@@ -42,7 +44,7 @@ pub(super) fn entry_fits(entry: &MapSummary, (load, bounds): (bool, &Bounds)) ->
 fn saved_fits(save: &SavedGame, bounds: &Bounds) -> bool {
     let seat = |seat: &SavedSeat| {
         let record = &seat.record;
-        (seat.name.is_empty() || is_player_name(&seat.name))
+        (seat.name.is_empty() || named(&seat.name, PLAYER_CHARS))
             && record.town.is_none_or(|f| usize::from(f) < FACTIONS)
             && record.handicap <= HANDICAPS
     };
@@ -59,6 +61,13 @@ impl Setup {
     pub const fn loading(mut self) -> Self {
         self.load = true;
         self
+    }
+
+    /// The saves its host's list holds, each by its game and when it was made
+    /// ([`SavedGame::made_ms`]): the host's word, which its server compares with its own.
+    pub fn saves(&self) -> BTreeSet<(u32, u64)> {
+        let saves = self.list.iter().filter_map(|entry| entry.save.as_ref());
+        saves.map(|save| (save.game, save.made_ms.0)).collect()
     }
 
     /// Whether connection `conn` may select a save for the list's entry `entry`

@@ -207,7 +207,8 @@ impl Laying<'_> {
         let portrait = (self.art.status.portraits).get(usize::from(portrait.unwrap_or(up.hero)))?;
         let texts = up.texts(self.catalogue, &name, &class);
         let dialog = levels::dialog(&self.layout.level_up, up, texts, portrait, self.player);
-        Some(LevelBox::new(dialog, up.offers.len(), level.asks))
+        let offers = (up.offers.iter()).map(|offer| offer.description(self.catalogue));
+        Some(LevelBox::new(dialog, offers.collect(), level.asks))
     }
 
     /// Everything `open` shows decoded into `batch` as it is drawn.

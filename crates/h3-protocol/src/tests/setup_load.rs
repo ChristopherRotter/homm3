@@ -61,6 +61,24 @@ fn opened(guests: &[(ConnId, &str)]) -> Setup {
     s
 }
 
+#[test]
+fn the_lists_saves_are_told_by_their_games_and_their_moments() {
+    let game = |entry: &MapSummary| {
+        let save = entry.save.as_ref().unwrap();
+        (save.game, save.made_ms.0)
+    };
+    let later = with(|save| save.made_ms.0 += 1);
+    let mut s = opened(&[]);
+    assert_eq!(s.saves(), [game(&saved())].into());
+    send(&mut s, HOST, list(vec![saved(), later.clone()]));
+    assert_eq!(s.saves(), [game(&saved()), game(&later)].into());
+    // A new game's list holds maps.
+    let mut s = fresh();
+    send(&mut s, HOST, join("Ann"));
+    send(&mut s, HOST, list(vec![summary()]));
+    assert!(s.saves().is_empty());
+}
+
 /// The server found `entry`'s save, the entry `at`: what is told.
 fn finds(s: &mut Setup, at: u32, entry: MapSummary) -> Vec<(ConnId, ServerMessage)> {
     assert_eq!(s.may_select_save(HOST, at), Ok(()));
@@ -158,8 +176,8 @@ fn a_saves_colours_go_by_arrival_its_humans_first() {
     let view = state_to(&finds(&mut s, 0, lost), HOST);
     assert_eq!(colours_of(&view)[..3], [Some(0), Some(3), None]);
     refused(&mut s, HOST, colours(&[None, Some(1)]), Refusal::BadChoice);
-    // A newcomer has every slot's given anew; while the options are shown it takes the first free
-    // one in colour order, the save's or not.
+    // A newcomer alone takes one (MCL-Q130 (b)): while the options are shown the first free one in
+    // colour order, the save's or not.
     let mut s = opened(&[(BOB, "Bob")]);
     finds(&mut s, 0, entry());
     let out = send(&mut s, HOST, colours(&[Some(3), Some(0)]));
@@ -171,12 +189,21 @@ fn a_saves_colours_go_by_arrival_its_humans_first() {
     let view = state_to(&send(&mut s, CY, join("Cy")), HOST);
     assert_eq!(colours_of(&view)[..3], [Some(3), Some(0), Some(1)]);
     assert_eq!(view.slots[2].as_ref().unwrap().record, records[1]);
+    // Hidden, the first free one of the order by arrival: the save's human's green before red.
     send(&mut s, HOST, ClientMessage::SetupPanel { panel: 0 });
     let view = state_to(&send(&mut s, NONE, join("Di")), HOST);
-    assert_eq!(colours_of(&view)[..4], [Some(1), Some(3), Some(0), None]);
+    assert_eq!(colours_of(&view)[..4], [Some(3), Some(0), Some(1), None]);
     // One who leaves gives its colour back: a row for the computer.
+    leaves(&mut s, NONE);
     let view = state_to(&leaves(&mut s, BOB), HOST);
-    assert_eq!(colours_of(&view)[..4], [Some(1), None, Some(0), None]);
+    assert_eq!(colours_of(&view)[..4], [Some(3), None, Some(1), None]);
+    send(&mut s, HOST, colours(&[Some(1)]));
+    leaves(&mut s, CY);
+    let view = state_to(&send(&mut s, CY, join("Cy")), HOST);
+    assert_eq!(colours_of(&view)[..3], [Some(1), Some(3), None]);
+    assert_eq!(view.slots[1].as_ref().unwrap().record, records[3]);
+    let view = state_to(&send(&mut s, BOB, join("Bob")), HOST);
+    assert_eq!(colours_of(&view)[..3], [Some(1), Some(3), Some(0)]);
 }
 
 #[test]

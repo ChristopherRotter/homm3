@@ -53,6 +53,11 @@ pub(super) struct Defending {
 }
 
 impl Defending {
+    /// The battle's number.
+    pub(super) const fn battle(&self) -> u32 {
+        self.defend.battle
+    }
+
     /// The battle's end as the host gave it (E24 M8 T6b1: live, [`Loop::add_defended`]), if it
     /// is this one's: its winner, level-ups, losses and flags; its box kept.
     pub(super) fn ended(&mut self, end: &Defend) {
@@ -66,13 +71,19 @@ impl Defending {
     }
 }
 
+/// The hero the host's answers to the level-ups of the defended battle `battle` are kept under
+/// ([`Hosted::leveled`](crate::reach::Hosted::leveled); E24 L2, R-l2-3): none of the map's, one for
+/// each battle.
+pub(super) fn defended_key(battle: u32) -> usize {
+    usize::MAX - usize::try_from(battle).unwrap_or(usize::MAX)
+}
+
 /// The switch's find for a defended battle: none of [`super::Start::finds`].
 const NO_FIND: usize = usize::MAX;
 
 impl Loop {
     /// The battle `defend` the computer's walk begins at `t` (0x4AE1B1 to 0x4AE238): the cover,
-    /// its box over it; without a box (a network game's, E24 M8 T6b1) the switch at once, or after
-    /// the walks the viewer missed ([`Loop::attack_on`]).
+    /// its box over it; without a box (a network game's, E24 M8 T6b1) the switch at once.
     pub(super) fn defend_start(&mut self, t: u32, defend: Defend) -> Result<(), Unplayable> {
         self.attacked = true;
         // The battle's start (`adventure_hero_stop` with 0, 1 at 0x4AD54E, before the cover): the
@@ -102,7 +113,8 @@ impl Loop {
                 wait: Some((t, t)),
                 switched: false,
             };
-            return self.attack_on(t, attack);
+            self.defend_now(t, attack);
+            return Ok(());
         };
         if let Some(sound) = &mut self.sound {
             sound.fade(t);
@@ -132,7 +144,7 @@ impl Loop {
     /// The battle of the attack `attack` from `t`: what is attacked selected on the map as it
     /// stands (a hot seat's cover left as it is), then the switch, after what is left of the cover's
     /// sound's wait. Live, its end as the host gave it ([`Loop::add_defended`]).
-    pub(super) fn defend_now(&mut self, t: u32, mut attack: Defending) {
+    fn defend_now(&mut self, t: u32, mut attack: Defending) {
         let told = (self.host.as_ref()).and_then(|h| h.defended(attack.defend.battle));
         if let Some(end) = told {
             attack.ended(end);
@@ -183,17 +195,15 @@ impl Loop {
     }
 
     /// The cover's box closed by its OK at `t` (0x4CA994): the switch once the cover's sound ends,
-    /// at most the tables' wait from now; at once without a wait. The walks the viewer missed
-    /// first, while the sound plays ([`Loop::attack_on`]).
-    pub(super) fn defend_ok(&mut self, t: u32) -> Result<(), Unplayable> {
+    /// at most the tables' wait from now; at once without a wait.
+    pub(super) fn defend_ok(&mut self, t: u32) {
         let from = self.defending.as_ref().map(|d| d.covered);
         let sample = from.and_then(|from| self.cover_sample(from, t));
         let until = self.sample_until(t, sample.as_ref());
-        let Some(mut attack) = self.defending.take() else {
-            return Ok(());
-        };
-        attack.wait = Some((t, until));
-        self.attack_on(t, *attack)
+        if let Some(mut attack) = self.defending.take() {
+            attack.wait = Some((t, until));
+            self.defend_now(t, *attack);
+        }
     }
 
     /// The loop's turn at `t` during an attack: its boxes' own loop (the cover's, a level-up's),
@@ -286,6 +296,13 @@ impl Loop {
         }
     }
 
+    /// The viewer's battle over at `t`, the turn it came in going on: what was told meanwhile laid at
+    /// once (E24 M8, design-m8 §8.69), the map drawn as it rests.
+    fn fought(&mut self, t: u32) {
+        self.laid_until(t);
+        self.at_once();
+    }
+
     /// What the battle's end changes on the map at `t`, after the defender's level-ups: the flags
     /// raised; a beaten hero (the first of them on the map) leaving with its dissolve, the
     /// computer's turn going on at its end; else the turn going on at once.
@@ -306,7 +323,7 @@ impl Loop {
         let Some(beaten) = beaten else {
             self.defending = None;
             self.defended_sound(t);
-            self.misses_anew();
+            self.fought(t);
             return self.ai_on(t).map(|_| ());
         };
         self.step_objects(t);
@@ -370,7 +387,7 @@ impl Loop {
         self.black_out(t);
         self.defending = None;
         self.defended_sound(t);
-        self.misses_anew();
+        self.fought(t);
         self.ai_on(t).map(|_| ())
     }
 }

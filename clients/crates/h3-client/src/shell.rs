@@ -1164,6 +1164,11 @@ fn menus(
     }
     let text = |key: &str| catalogue.text(key, &Args::new());
     let pair = |a: &str, b: &str| [text(a), text(b)];
+    // (The server's address in the client's own words: MCL-Q122 (b).)
+    let address = match bugs {
+        Bugs::Original => "shell.multiplayer.address",
+        Bugs::Fixed => "shell.multiplayer.server",
+    };
     let texts = Texts {
         hints,
         help,
@@ -1183,7 +1188,8 @@ fn menus(
             "shell.multiplayer.search.label.password",
         ),
         session: text("shell.multiplayer.host.session"),
-        address: around(&catalogue, "shell.multiplayer.address", "address"),
+        address: around(&catalogue, address, "address"),
+        running: around(&catalogue, "shell.multiplayer.running", "name"),
         failures: multiplayer::Failure::ALL
             .iter()
             .map(|&(failure, name)| {
@@ -2258,8 +2264,10 @@ fn replayed_play(
     let at = (options.install.as_path(), &drawer.rules);
     let (shell_game, game) = if let Some(begun) = r.begun() {
         let shell_game = match begun_game(begun, at, &mut || {}) {
-            // A restart's (E27 M5 T3b): the setup play handed back, the next seed.
+            // A restart's (E27 M5 T3b): the setup play handed back, the next seed. Nobody at the
+            // other colours (E24 L2): a replay shows the humans' screens alone.
             Ok(mut game) => {
+                game.computers = h3_map_client::computers::Computers::nobody();
                 if let Some((setup, _)) = restart {
                     game.setup = *setup;
                 }
@@ -2279,10 +2287,13 @@ fn replayed_play(
             Err(e) => return Ok(stop(format!("stop {first} play the save refused: {e}"))),
         };
         let humans = loaded.humans(load.seated.clone());
-        let Some(restored) = loaded.played_as(&options.install, humans.as_ref()) else {
+        let Some(mut restored) = loaded.played_as(&options.install, humans.as_ref()) else {
             return Ok(stop(stopped(first, &Stop::Stub(r.screen()))));
         };
         let mut shell_game = loaded.game;
+        // Nobody at the other colours, as a begun one's above.
+        restored.computers = h3_map_client::computers::Computers::nobody();
+        shell_game.computers = restored.computers.clone();
         shell_game.names.clone_from(&restored.names);
         let game = match restart {
             Some((setup, _)) => {
@@ -3011,7 +3022,8 @@ fn in_window(
                     .take()
                     .map(|b| begun_game(&b, at, &mut || show(&mut front, true)));
                 match outcome {
-                    Some(Ok(begun)) => {
+                    Some(Ok(mut begun)) => {
+                        begun.computers = computers(settings_file.as_deref());
                         say!(
                             "shell: {} begun, {} players: played at the fade's black",
                             begun.file,
@@ -3594,6 +3606,18 @@ fn begun_game(
     Ok(crate::begin::game(setup, begun))
 }
 
+/// Who plays the colours no human holds in a game begun now (E24 L2): the settings file `file`'s
+/// choice (none: no file), each reading's note told on standard error; fixed in the game and its
+/// save from here on.
+fn computers(file: Option<&Path>) -> h3_map_client::computers::Computers {
+    use h3_map_client::computers::Computers;
+    let (computers, notes) = file.map_or_else(Default::default, Computers::read_file);
+    for note in notes {
+        eprintln!("h3-client shell: settings: {note}");
+    }
+    computers
+}
+
 /// What play is handed at the loading screen's black.
 enum Handed {
     /// A game of this machine: its begin (a loaded game's: its table for Save, its setup for a
@@ -3608,10 +3632,11 @@ impl Handed {
     fn told(&self) -> String {
         match self {
             Self::Game(game) => format!(
-                "{} played, seed {}, {} commands played again",
+                "{} played, seed {}, {} commands played again, the computers {}",
                 game.0.file,
                 game.1.seed,
-                game.1.played.len()
+                game.1.played.len(),
+                game.1.computers.name()
             ),
             Self::Seat(seat) => format!("{} played online", seat.shown().title.display()),
         }

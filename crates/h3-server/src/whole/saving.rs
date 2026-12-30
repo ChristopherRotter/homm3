@@ -5,7 +5,8 @@
 //!
 //! - **The moment** is between two steps of the thread: the time counted and every entry in the
 //!   journal, synced, so its length and the state's hash say it. The time counted ends the running
-//!   timers' stretch alone; nothing of the game changes, and nobody but the save's seat is told.
+//!   timers' stretch alone; nothing of the game changes; the save is told its seat alone, that a named
+//!   one was made every seat (`GameSession::tell_saved`).
 //! - **A game that began under `saves = false`** makes none, whatever a client asks.
 
 use std::io;

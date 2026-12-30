@@ -12,7 +12,7 @@
 //! E31 T5e1) plays its games on one.
 
 use h3_battle::{BattleState, Command};
-use h3_contracts::{BattleSide, PlayerId};
+use h3_contracts::{BattleSide, HeroId, PlayerId};
 pub use h3_game::computer::Variant;
 use h3_game::computer::{AnswerError, Census, Memory, Reply, choose_or_ask};
 use h3_game::{Actor, GameCommand, GameCommandError, GameRuleset, GameState, NoopSink, apply};
@@ -44,6 +44,8 @@ pub struct Host {
     players: Vec<Option<Computer>>,
     /// The system's stream and the neutral seat's own variant when the neutral seat is hosted.
     system: Option<(Rng, Variant)>,
+    /// Whether the heroes the players select are kept ([`Self::show`]).
+    shown: bool,
 }
 
 /// A hosted computer player: its memory, its seat's stream and its variant.
@@ -136,7 +138,11 @@ impl Host {
             .collect();
         let system = variant_of(Seat::Neutral)
             .map(|variant| (Rng::for_stream(seed, StreamId::AGENT), variant));
-        Self { players, system }
+        Self {
+            players,
+            system,
+            shown: false,
+        }
     }
 
     /// The host of every seat in `variant` of a game of `seed` with `players` players
@@ -190,6 +196,55 @@ impl Host {
     /// check); none for an outside seat.
     pub fn memory(&self, player: PlayerId) -> Option<&Memory> {
         self.computer(player).map(|computer| &computer.memory)
+    }
+
+    /// Hosted player `player` given `memory` in place of its own (E24 L2, ADR-0030 point 5: a
+    /// loaded game's, as its save kept it), its variant and stream as they were; whether it is
+    /// hosted.
+    pub fn remember(&mut self, player: PlayerId, memory: Memory) -> bool {
+        let shown = self.shown;
+        let computer = self
+            .players
+            .get_mut(player.index())
+            .and_then(Option::as_mut);
+        let given = computer.map(|computer| {
+            computer.memory = memory;
+            computer.memory.show(shown);
+        });
+        given.is_some()
+    }
+
+    /// Keeps the heroes each hosted player selects from now on for [`Self::take_selected`], or none
+    /// (E24 L6; off by default and in a restarted host): for a host that shows the computers' turns.
+    pub fn show(&mut self, on: bool) {
+        self.shown = on;
+        for computer in self.players.iter_mut().flatten() {
+            computer.memory.show(on);
+        }
+    }
+
+    /// The heroes hosted player `player` selected since the last call, in order (`ai_hero_turn`
+    /// 0x5261F0's `hero_select`: `Memory::take_selected`); none for an outside seat.
+    pub fn take_selected(&mut self, player: PlayerId) -> Vec<HeroId> {
+        (self.players.get_mut(player.index()))
+            .and_then(Option::as_mut)
+            .map_or_else(Vec::new, |computer| computer.memory.take_selected())
+    }
+
+    /// Every hosted seat's stream begun anew under `seed` as [`Self::seated`] begins them, the
+    /// memories and the variants kept (E24 L2). A host whose games are saved begins them anew at
+    /// points it can tell again from the save alone (with a seed of the game's and of how many
+    /// commands it accepted), so that no stream's place is saved and the computers of a loaded
+    /// game draw what the game it was saved from would have drawn.
+    pub fn reseed(&mut self, seed: u64) {
+        for (index, computer) in (0..=u8::MAX).zip(&mut self.players) {
+            if let Some(computer) = computer {
+                computer.stream = Rng::for_stream(seed, StreamId::seat(index));
+            }
+        }
+        if let Some((stream, _)) = &mut self.system {
+            *stream = Rng::for_stream(seed, StreamId::AGENT);
+        }
     }
 
     /// The census of hosted player `player`'s fallbacks since the last call (E31 T5e1, `h3 ai

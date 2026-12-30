@@ -4,43 +4,31 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Current state
 
-- **E24** (`docs/epics/E24-map-client.md`; log `E24-log.md`, design `E24-design.md`): **M1** to
-  **M7** closed and archived (`E24-archive.md`; M6 the hero's screens on 2026-12-28, M7 the town screen on 2026-12-23: `E24-log-m6.md`,
-  `-m7.md`, `E24-design-m6.md`, `-m7.md`; their rest: the last task); M5's rules bind what follows: **the engine and
-  the server the only authority**, **the shell on top**, **no freeze for loading content** (the
-  epic's decisions). The crates `clients/crates/h3-map-view` (pure) and `h3-map-client` (its
-  adapters, play and the `h3-map-view` binary); 56 situations and every sequence and scripted game
-  as recorded (a viewer change runs `h3map.py drawn` first: the runbook, "Which captures a change
-  needs"; the scripted ones need `h3` and `h3-server` in the root's `target/debug`). **Hand
-  tests** (the user, 2026-12-05): kept to a minimum; a reported issue reproduced and its fix
-  verified here before another kit. **M8** (live play against the server; the epic's M8 section,
-  design `E24-design-m8.md`, log `E24-log-m8.md`): **all its tasks built**
-  (T1 to T8; design-m8 §8.2 to §8.50; the runners `clients/map/games/*.online*.sh`): two players set a
-  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v170**, game
-  state hash v51, the whole journal's format 3. **The hand test** of the kit `m8a` played to its end by the user
-  (2026-12-22, the log), its findings fixed (design-m8 §8.52 to §8.55), and **T10** built, the known differences made
-  the original's (§8.55 to §8.60); the second look's points (§8.62, §8.63), **T11** (§8.64) and his answers of 2026-12-28 and -29 built
-  (§8.62, §8.64, §8.68).
-  **Next:** the third look (kit 6 from 7b8aa0c38 in his `clients\out\win` since 2026-12-29 00:42: without an ally's meeting and §8.68, which it does not show), the kit `m8-net`,
-  M8's archive.
-  `SRV-STUB-10` deferred by the user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
-  texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
-- **Sub-lane** (the user, 2026-12-28; `docs/08-work-process.md`, "Sub-lanes"): **`map-client-sub1`** goes on after M6 with
-  **"The last task"** (the epic: what is open of E24 and no milestone holds, L1 to L12), a new session's, beside this lane's M8
-  (`sub1/HANDOFF.md`, `QUEUE.md`; branches `map-client/e24-last-…`). M7's ended. E24 closes after both. Ids by range: this lane
-  MCL-Q94 to Q199, then Q400 to Q499, MCL-STUB-27 to -99, MCL-QUIRK-1 to -99; sub1 MCL-Q200 to Q299, then Q500 to Q599,
-  MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; M7's are retired. This queue's inbox stays the one inbox: what
+- **E24** (`docs/epics/E24-map-client.md`): **M1 to M8 closed** and archived with their review lists (`E24-archive.md`; M8, live play
+  against the server, on 2026-12-30: his hand tests passed, the last kit 7 with "no more issues"; the kit `m8-net` is not played, by his
+  agreement). Logs `E24-log.md`, `-m6`, `-m7`, `-m8`, `-last`; designs `E24-design.md`, `-m6`, `-m7`, `-m8`, `-last`. M5's rules bind what
+  follows: **the engine and the server the only authority**, **the shell on top**, **no freeze for loading content** (the epic's decisions).
+  The crates `clients/crates/h3-map-view` (pure) and `h3-map-client` (its adapters, play and the `h3-map-view` binary); 56 situations and
+  every sequence and scripted game as recorded (a viewer change runs `h3map.py drawn` first: the runbook, "Which captures a change
+  needs"; the scripted ones need `h3` and `h3-server` in the root's `target/debug`); the network games' runners
+  `clients/map/games/*.online*.sh`. **Hand tests** (the user, 2026-12-05): kept to a minimum; a reported issue reproduced and its fix
+  verified here before another kit. **Protocol v172**, game state hash v52, the whole journal's format 3.
+- **Next: what is left of E24 is "The last task"** (the epic), which runs in the sub-lane **`map-client-sub1`** (the user, 2026-12-28;
+  `docs/08-work-process.md`, "Sub-lanes"; `sub1/HANDOFF.md`, `QUEUE.md`; branches `map-client/e24-last-…`): its second half is built on
+  `map-client/e24-last-l11`, not merged. **L13, M8's stubs, is held by nobody yet:** its cut with the user. E24 closes after both; the lane itself has
+  no open task. Ids by range: this lane MCL-Q94 to Q199, then Q400 to Q499, MCL-STUB-27 to -99, MCL-QUIRK-1 to -99; sub1 MCL-Q200 to
+  Q299, then Q500 to Q599, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; M7's are retired. This queue's inbox stays the one inbox: what
   belongs to the last task is the sub-lane's to take. Quirks: `docs/rules/quirks-map-client.md`.
 - **E34's batch MC** (HotA) is released for after C1 and A1.2, best after E24 (the inbox).
-- **Open questions:** MCL-Q29, Q31 to Q35, Q59, Q64, Q68 to Q74, Q76, Q77, Q79, Q80, Q86, Q109; **M8's**, each in
-  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q187, Q191. **43 answered 2026-12-22** (20:46; with M7's
-  Q302, Q310): 29 to build (M8's T10 and M7's T9, done; the epic's "The last task"), 14 stay ours.
-  **Stubs** (`docs/stubs.toml`), M8's: `MCL-STUB-36` (the chat's cheat codes, line check and wrapped lines' count), `-40` (a
-  hot seat's hidden question in no record), `-50` (Random Map in a network game), `-54` (the transfer's shares), `-83` (the sound's),
-  `-86`, `-88`, `-89`, `-93` (T10's rest, the queue), `-97` (the network load's); every other is the last task's. Free ids: **MCL-Q400**,
-  **MCL-STUB-84**.
-- **Open pull requests** (2026-12-29): `map-client/e24-m8-screens` (an ally's meeting after the missed walks, every timer waits for its player's
-  screen; protocol v170, `cross-lane`) and `shared/e24-m8-grace-security` (its line in `docs/06-security.md`). The review branches
+- **Open questions:** MCL-Q29, Q31 to Q35, Q59, Q64, Q68 to Q74, Q76, Q77, Q79, Q80, Q86, Q109; none of M8's but Q109, which blocks nothing.
+  **Stubs** (`docs/stubs.toml`), M8's (L13): `MCL-STUB-36` (the chat: cheat codes, the line's width, wrapped lines), `-40` (a hot seat's hidden
+  question in no record), `-50` (Random Map in a network game), `-54` (the transfer's dialog, a guest's share), `-86` (the hero in an ally's
+  garrison), `-89` (a network game's destinations over a restart), `-93` (a town's window open as a view opens), `-97` (a local save hosted);
+  `-83` (the shell's clips without the focus) the client lane's; `-71` nothing to build; every other is the last task's. Free ids:
+  **MCL-Q400**, **MCL-STUB-84**, then -98.
+- **Open pull requests** (2026-12-30; #1885, the third look, and #1886, its security lines, merged before): `map-client/e24-m8-close` (M8's last answers and
+  its closure, `cross-lane` client and server). It and `map-client/e24-last-l11` both build a refused Host (MCL-Q127 (b)), with the same names: the
+  second to merge keeps this one's boxes, 456 and then the reason. The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review`, `-m6-t9-review` (M6's kits too), `-m7-t8-review`, `-m8-t9-review` and the scratch branches
   `map-client/fm1-cov-tmp`, `-scratch-win-net` are not for merging; merged branches are the user's to delete.
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -66,12 +54,9 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-29 and -30, M8's end** (a lead, several builders): the third look's points (the others' walks live, §8.69; the cursor, a save's
+  announcement, one entry for one game, §8.70), the fourth look passed, M8's last nine questions answered and six of them built (§8.71), M8 closed.
 - **2026-12-29, two answers more** (a lead, two builders): an ally's meeting opens after the walks missed, as an attack (§8.64); no step is ever
   left out, and a battle's, a level-up's and a meeting's clock wait up to 15 s for their player's screen (`ScreenBegun`, §8.68).
-- **2026-12-28, E24 M7's two review fixes joined** (one worker; `map-client/e24-m7-choices`, ready for its pull
-  request): no choice of a player's is made for him any more, a run-out's rest and a hidden battle's question included,
-  and the last computer's crest under a turn's first boxes; the town's play games say how far they came. The log's "M7's
-  join"; what is left of it: the epic's "The last task" (L6, L11).
-- **2026-12-28, M8's answers** (a lead, two builders): #1830's red CI was a gap of `h3-map`'s play property (a bonus visit after a
-  battle decided in the same command); then MCL-Q189 (a) (a step not paid takes the points left, `cross-lane` adventure) and
-  MCL-Q193 (attacked while waiting: the walks missed so far before the battle), the log's two entries.
+- **2026-12-28, E24 M7's two review fixes joined** (one worker): no choice of a player's is made for him any more, a run-out's rest and a
+  hidden battle's question included, and the last computer's crest under a turn's first boxes. The log's "M7's join".

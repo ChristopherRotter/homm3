@@ -13,7 +13,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use h3_content::{ArtifactTypeId, CreatureTypeId, HeroTypeId, ResourceId};
-use h3_contracts::PlayerId;
+use h3_contracts::{HeroId, PlayerId};
 use h3_heroes::HeroDetails;
 
 use super::AdventureState;
@@ -39,6 +39,14 @@ pub struct QuestLogEntry {
     /// A Seer's Hut's reward, a record of one part (ADV-QST-005); none for a reward of nothing
     /// and for a Quest Guard.
     pub reward: Option<RewardRecord>,
+    /// The variant of the quest's texts, below 3 (ADV-QST-014; E24 L9).
+    pub variant: u8,
+    /// A Seer's Hut's seer, by its place among the 48 names (ADV-QST-014; E24 L9); none for a Quest
+    /// Guard.
+    pub seer: Option<u8>,
+    /// The hero the mission names, only where the map gives it a look of its own (GAM-HER-006; E24
+    /// L9), so that its own name can be told ([`super::QuestWords::hero`]).
+    pub hero: Option<HeroId>,
 }
 
 /// A quest's mission as the log tells it (ADV-QST-011): [`Mission`]'s, but a defeat mission's
@@ -75,7 +83,7 @@ impl AdventureState {
     /// the Seer's Huts first, then the Quest Guards, each in object order, with the quest's
     /// facts; a hero mission's target by its type in the game's store of heroes' details
     /// (`heroes`). Empty on a map without quests and for a player that visited none.
-    // rule: ADV-QST-011
+    // rule: ADV-QST-011, ADV-QST-014
     pub fn quest_log(
         &self,
         part: &AdventureRuleset,
@@ -84,14 +92,15 @@ impl AdventureState {
     ) -> Vec<QuestLogEntry> {
         let map = &self.map;
         let states = self.quests.as_deref().unwrap_or(&[]);
-        let visited = (map.quests.iter().zip(states))
-            .filter(|(_, state)| state.held && state.visited & bit(player) != 0)
-            .filter_map(|(&index, _)| {
+        let visited = (map.quests.iter().zip(states).enumerate())
+            .filter(|(_, (_, state))| state.held && state.visited & bit(player) != 0)
+            .filter_map(|(place, (&index, _))| {
                 let object = &map.objects[index];
                 let typed = object.quest().zip(object.object_type);
-                typed.map(|(quest, object_type)| (object, quest, object_type))
+                typed.map(|(quest, object_type)| (object, quest, object_type, place))
             })
-            .map(|(object, quest, object_type)| {
+            .map(|(object, quest, object_type, place)| {
+                let words = self.quest_words(place);
                 let mission = match &quest.mission {
                     Mission::Level(level) => MissionView::Level(*level),
                     Mission::Primary(skills) => MissionView::Primary(*skills),
@@ -117,6 +126,9 @@ impl AdventureState {
                     mission,
                     deadline: quest.deadline,
                     reward: quest.reward.clone(),
+                    variant: words.variant,
+                    seer: words.seer,
+                    hero: words.hero,
                 };
                 (is_guard(part, object_type), entry)
             });

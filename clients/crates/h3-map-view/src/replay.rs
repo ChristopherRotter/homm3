@@ -37,14 +37,15 @@ use crate::live::{Buttons, Cast, Stack, TownListed};
 use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
-    Reach, RevisitAsked, ShipyardAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
-    WayAsked, WayGiven,
+    Looks, OverviewTown, Reach, RevisitAsked, ShipyardAsked, Stand, TargetAsked, ThievesAsked,
+    TownAsked, WalkAsked, Ways, WaysAsked, WaysGiven,
 };
 use crate::sound::Cue;
+use crate::timeline::screens::{Dig, DigAsked, ScreenAsked, Shut};
 use crate::timeline::{
     Action, Answer, Attacked, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
-    HostClose, HostWalks, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed,
-    Unplayable,
+    HostClose, HostWalks, KingdomAsked, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted,
+    Start, StepAsked, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -96,6 +97,8 @@ pub struct Replay {
     taken: Option<(u32, usize)>,
     /// The cues the loop gave again at the last taken millisecond since it last ran again.
     again: usize,
+    /// The tiles whose ways the loop looked at, however often it ran again.
+    looks: Looks,
 }
 
 /// The change the loop shows now, with the loop.
@@ -135,6 +138,7 @@ impl Replay {
             first_cues,
             taken: None,
             again: 0,
+            looks: Looks::default(),
         })
     }
 
@@ -409,6 +413,33 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// What the hints read with the hero of `stand` (E24 L1, [`Loop::add_hints`]), given just before
+    /// its reach ([`Replay::add_reach`], from whose question the loop runs again).
+    pub fn add_hints(&mut self, stand: Stand, learnt: &Arc<crate::hover::Learnt>) {
+        self.each(|l| l.add_hints(stand, learnt));
+    }
+
+    /// The viewer's treasury `have` as the engine tells it from `t` on (E24 L1, [`Loop::treasury`]):
+    /// known to the loop from 0 on, it runs again from the latest change kept before `t`.
+    pub fn treasury(&mut self, t: u32, have: [i32; 7]) {
+        self.each(|l| l.treasury(t, have));
+        self.again_from(t.max(1));
+    }
+
+    /// Whether the viewer's quest log lists a quest, `lit`, as the engine tells it from `t` on (E24
+    /// L9, [`Loop::log_lit`]), as [`Replay::treasury`].
+    pub fn log_lit(&mut self, t: u32, lit: bool) {
+        self.each(|l| l.log_lit(t, lit));
+        self.again_from(t.max(1));
+    }
+
+    /// The earliest question the host is asked as far as the loop ran (E24 L1,
+    /// [`Loop::asked_at`]).
+    #[must_use]
+    pub fn asked_at(&self) -> Option<u32> {
+        self.l.asked_at()
+    }
+
     /// The lines typed in the view as far as the loop ran (E24 M8 T5b2c4b, [`Loop::typed`]).
     #[must_use]
     pub fn typed(&self) -> &[(u32, Typed)] {
@@ -465,6 +496,13 @@ impl Replay {
         self.again_from(g.max(1));
     }
 
+    /// What is grafted on at `g` next ([`Replay::grow_turns`]) laid at once ([`Loop::overtake`]); the
+    /// grafts so, for the headless check.
+    pub fn overtake(&mut self, g: u32) -> Vec<u32> {
+        self.each(|l| l.overtake(g));
+        self.l.overtaken()
+    }
+
     /// The End Turn asked at `t` refused by the engine (E24 M5 T8, F3, R3-1), the loop run again
     /// from before it: the view goes on as it was.
     pub fn refuse_turns(&mut self, t: u32) {
@@ -482,7 +520,7 @@ impl Replay {
         (ms, adds): (Option<u32>, [i32; 7]),
     ) -> HostBox {
         let said = HostBox {
-            at: t,
+            at: t.max(self.l.grafted_at()),
             after: self.l.told_turns(),
             dialog,
             ms,
@@ -493,17 +531,25 @@ impl Replay {
         said
     }
 
-    /// The walks the waiting viewer missed shown from `t` on, after the turns told so far, before what
-    /// the host then opens over the map, its hero there selected with `on` (E24 M8, MCL-Q193,
+    /// The host's word at `t` that it opens something over the map, its hero there selected with
+    /// `on`, once what the turns told so far still show is over (E24 M8, MCL-Q193,
     /// [`Loop::show_walks`]): known to the loop from 0 on, it runs again from the latest change kept
-    /// before `t`; over once the map is settled ([`Replay::settled`]). The word as told, for the
-    /// headless check.
+    /// before `t`; the map is settled then ([`Replay::settled`]). The word as told, for the headless
+    /// check.
     pub fn show_walks(&mut self, t: u32, on: Option<Attacked>) -> HostWalks {
         let after = self.l.told_turns();
-        let walks = HostWalks { at: t, after, on };
+        let at = t.max(self.l.grafted_at());
+        let walks = HostWalks { at, after, on };
         self.each(|l| l.show_walks(walks));
         self.again_from(t.max(1));
         walks
+    }
+
+    /// Whether a walk of another's shows that leads to what opens on the waiting viewer's screen, as far
+    /// as the loop ran: a key or a button down ends it (E24 M8, design-m8 §8.69).
+    #[must_use]
+    pub fn leads(&self) -> bool {
+        self.l.opens_next(self.t)
     }
 
     /// The last town's warning `dialog` of the End Turn whose change asked the host at `t` (E24 M8
@@ -658,6 +704,75 @@ impl Replay {
         }
     }
 
+    /// The adventure options, the puzzle map or the scenario information asked of the host as far
+    /// as the loop ran (E24 L8, [`Loop::screen_asked`]).
+    #[must_use]
+    pub const fn screen_asked(&self) -> Option<ScreenAsked> {
+        self.l.screen_asked()
+    }
+
+    /// The window asked at `t` closed by the host as `shut` says ([`Loop::close_screen`]), the loop
+    /// run again from the latest change kept before the close as after a dialog's.
+    pub fn close_screen(&mut self, t: u32, shut: Shut, closing: Option<Closing>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_screen(t, shut, closing.clone()));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
+    /// The quest log asked of the host as far as the loop ran (E24 L9, [`Loop::quests_asked`]).
+    #[must_use]
+    pub const fn quests_asked(&self) -> Option<u32> {
+        self.l.quests_asked()
+    }
+
+    /// The quest log asked at `t` closed by the host (E24 L9, [`Loop::close_quests`]), the loop run
+    /// again from the latest change kept before the close as after a dialog's.
+    pub fn close_quests(&mut self, t: u32, closing: Option<Closing>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_quests(t, closing.clone()));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
+    /// The Kingdom Overview asked of the host as far as the loop ran (E24 L10,
+    /// [`Loop::kingdom_asked`]).
+    #[must_use]
+    pub const fn kingdom_asked(&self) -> Option<KingdomAsked> {
+        self.l.kingdom_asked()
+    }
+
+    /// The Kingdom Overview asked at `t` closed by the host (E24 L10, [`Loop::close_kingdom`]), the
+    /// loop run again from the latest change kept before the close as after a dialog's.
+    pub fn close_kingdom(&mut self, t: u32, closing: Option<Closing>, town: Option<OverviewTown>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_kingdom(t, closing.clone(), town));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
+    /// The dig asked of the host as far as the loop ran (E24 L8, [`Loop::dig_asked`]).
+    #[must_use]
+    pub const fn dig_asked(&self) -> Option<DigAsked> {
+        self.l.dig_asked()
+    }
+
+    /// What the dig `asked` tells ([`Loop::add_dig`]), the loop run again from it.
+    pub fn add_dig(&mut self, asked: &DigAsked, dig: &Arc<Dig>) {
+        self.each(|l| l.add_dig(asked, Arc::clone(dig)));
+        self.again_from(asked.at.max(1));
+    }
+
+    /// The puzzle map over the view of the world opened or closed at `t`
+    /// ([`Loop::puzzle_over_world`]), the loop run again from it.
+    pub fn puzzle_over_world(&mut self, t: u32, open: bool) {
+        self.each(|l| l.puzzle_over_world(t, open));
+        self.again_from(t.max(1));
+    }
+
     /// The window's focus lost or regained at `t` (E24 M6 T9, [`Loop::focus`]), the loop run again
     /// from it.
     pub fn focus(&mut self, t: u32, on: bool) {
@@ -669,6 +784,19 @@ impl Replay {
     /// the loop run again from it.
     pub fn cover_heard(&mut self, t: u32, length: Option<u32>) {
         self.each(|l| l.cover_heard(t, length));
+        self.again_from(t.max(1));
+    }
+
+    /// The mouse-over's facts as far as the loop ran (E24 L3: play's popup of a tile).
+    #[must_use]
+    pub fn hover(&self) -> Option<&crate::hover::Hover> {
+        self.l.hover()
+    }
+
+    /// How long a monolith's sound is heard from `t` on (E24 L1, [`Loop::leap_heard`]), the loop run
+    /// again from it.
+    pub fn leap_heard(&mut self, t: u32, length: Option<u32>) {
+        self.each(|l| l.leap_heard(t, length));
         self.again_from(t.max(1));
     }
 
@@ -745,6 +873,33 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The next step of the streamed walk under way, or its stop, asked of the host as far as the
+    /// loop ran (E24's last task, L7, [`Loop::step_asked`]).
+    #[must_use]
+    pub const fn step_asked(&self) -> Option<StepAsked> {
+        self.l.step_asked()
+    }
+
+    /// How long a step of the viewer's walk takes (L7, [`Loop::step_ms`]).
+    #[must_use]
+    pub fn step_ms(&self) -> u32 {
+        self.l.step_ms()
+    }
+
+    /// Whether a message that ends the streamed walk under way waits, as far as the loop ran (L7,
+    /// [`Loop::stopping`]).
+    #[must_use]
+    pub fn stopping(&self) -> bool {
+        self.l.stopping()
+    }
+
+    /// The engine's walks with what the host told of the one under way by `t`, and the finds its end
+    /// tells (L7, [`Loop::tell_walk`]), the loop run again from before `t`.
+    pub fn tell_walk(&mut self, t: u32, moves: &Arc<Vec<Move>>, finds: &[Found]) {
+        self.each(|l| l.tell_walk(moves, finds));
+        self.again_from(t.max(1));
+    }
+
     /// The walk `asked` refused by the engine (E24 M5 T4a), the loop run again from before it.
     pub fn refuse_walk(&mut self, asked: &WalkAsked) {
         self.each(|l| l.refuse_walk(asked));
@@ -765,20 +920,28 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
-    /// The way asked of the host as far as the loop ran (E24 M8, [`Loop::way_asked`]).
+    /// The ways asked of the host as far as the loop ran (E24 M8, [`Loop::ways_asked`]), once a
+    /// stand: a loop that runs again to before they came asks for them again.
     #[must_use]
-    pub const fn way_asked(&self) -> Option<WayAsked> {
-        self.l.way_asked()
+    pub fn ways_asked(&self) -> Option<WaysAsked> {
+        let asked = self.l.ways_asked();
+        asked.filter(|asked| !self.l.ways().told(asked.stand))
     }
 
-    /// A way the host gives (E24 M8), known from its millisecond on, the loop run again from before
-    /// it.
-    pub fn add_way(&mut self, given: WayGiven) {
+    /// A stand's ways the host gives (E24 M8), known from their millisecond on, the loop run again
+    /// from before it.
+    pub fn add_ways(&mut self, given: WaysGiven) {
         let at = given.asked.at;
         let mut ways = Arc::clone(self.l.ways());
-        Arc::make_mut(&mut ways).give(given);
+        Arc::make_mut(&mut ways).give(given, &mut self.looks);
         self.each(|l| l.set_ways(&ways));
         self.again_from(at.max(1));
+    }
+
+    /// The ways given so far as they are kept, for the host's facts ([`crate::reach::Hosted::ways`]).
+    #[must_use]
+    pub fn ways(&self) -> &Ways {
+        self.l.ways()
     }
 
     /// The destinations of the viewer's heroes as far as the loop ran (E24 M8, [`Loop::goals`]).
@@ -1036,6 +1199,11 @@ impl Replay {
             let given = self.actions.get(&next).map_or(&[][..], Vec::as_slice);
             self.l.run(next, given).map_err(|why| (next, why))?;
             self.t = next;
+            for (stand, at) in self.l.take_looks() {
+                if !self.l.ways().traced(stand) {
+                    self.looks.add(stand, at);
+                }
+            }
             let cues = self.l.take_cues();
             self.keep_cues(cues);
             let held: Vec<Change> = self

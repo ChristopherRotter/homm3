@@ -442,88 +442,73 @@ clock among the same 110 creatures, a different one each run (the window's check
 pick from the client's seeded picks (`Hosted::picks`: the same creature for the same game); (c) one
 fixed creature. **Built (a)**, as the original's meanwhile. **Recommended (a)**. Blocks nothing.
 
-#### MCL-Q122 — The address's line says "your" address (E24 M8 T7c, a mapping)
-
-Stage 2's line under TCP/IP is GENRLTXT 460, "Your IP Address:" and the machine's own address, for
-the other players to type into Search. With our server the address to pass on is the server's, so
-the line names the server it dialed under the original's words. Options: (a) the original's text
-with the server's address; (b) the client's own words ("Server:" and the address); (c) no line.
-**Recommended (b)**. Built (a) meanwhile.
-
-#### MCL-Q123 — The address's line only at the first TCP/IP (E24 M8 T7c, a reading and a recording)
-
-The original makes the line's item once a dialog (`multiplayer_tcp_start` 0x5113F0) and hides it
-with stage 1; nothing shows it again, so after Cancel and TCP/IP again there is no address
-(`net-stages`, `second`). Options: (a) as the original's; (b) shown each time (fixed).
-**Recommended (b)**: a slip with no effect on play. Built (a) meanwhile (`Multiplayer::address_line`).
-
-#### MCL-Q124 — The connection types disabled without a name, but not at the opening (E24 M8 T7c, a reading and a recording)
-
-`multiplayer_session_list_draw` 0x50F0F0 disables Hot Seat, IPX, TCP/IP, Modem and Direct Connect
-while the name's edit is empty; it runs at each key the edit takes and at a stage's change, not at
-the opening. So the dialog opens with them enabled and an empty name, and they go once a name was
-typed and removed, or after a stage 2 left without one (`net-stages`, `unnamed`; E27 §6.2 took it
-for Wine's DirectPlay). Options: (a) as the original's; (b) enabled always; (c) disabled at the
-opening too. **Recommended (a)**: harmless, and a name is a character away. Built (a), in both
-profiles (E27's client kept them enabled).
-
-#### MCL-Q125 — The last session of a list longer than twelve is never shown (E24 M8 T7c, a reading)
-
-The list shows twelve rows and its bar gets the sessions less twelve as its ticks (0x50F9DE, 0x511632),
-one short of the shell's other lists (the rows less the shown ones, plus one), so the last session
-cannot be scrolled to. Options: (a) as the original's; (b) one tick more (fixed). **Recommended (b)**:
-a server can hold more than twelve games, and the hidden one can be the one looked for. Built (a)
-meanwhile (one constant: `sessions::UNREACHED`).
-
-#### MCL-Q127 — A game that cannot be opened closes the dialog with no word (E24 M8 T7c, a reading and a recording)
-
-After the Host dialog's OK a failure to open the session ends the whole Multiplayer dialog with no
-box (`multiplayer_dialog_click`'s Host; `net-host`, `open-refused`). On our server that is a refusal
-(too many games, a drain, no rules for hosts' maps). Options: (a) as the original's, the reason on
-standard error; (b) Join's failure box (GENRLTXT 456, an error connecting) with stage 2 staying.
-**Recommended (b)**. Built (a) meanwhile.
-
-#### MCL-Q130 — A newcomer re-seats everyone while the host's options are closed (E24 M8 T7d, a reading)
-
-In the original an arrival gives the newcomer the first free colour only while the host has the
-advanced options open; with them closed every player is seated anew by the slots' order
-(0x58A1AC, `scenario_players_init` 0x584C40), so the colours the host gave by the flags are lost,
-the towns and heroes chosen with them. The server does so (protocol v152). Options: (a) as the
-original's; (b) the newcomer alone seated, always. **Recommended (b)**: a slip that undoes the
-players' choices without a word; one condition on the server. Built (a) meanwhile.
-
-#### MCL-Q174 — Three winners' names in a network game's lost box (E24 M8 T8b, a reading)
-
-`team_names_text` 0x4F1460 joins the winning team's names (its players not defeated) for the lost
-box of a special goal in a network game (GENRLTXT 633, 635, …): two as "A & B"; from three on ", "
-while the names joined are fewer than their count less two, then ", & " for the last **two** joints:
-"A, & B, & C" where "A, B, & C" was meant (an off-by-one). Options: (a) the original's; (b) the last
-joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
-(`h3_map_view::ending::Words::team`).
-
-#### MCL-Q187 — The other players' tune without the focus (E24 M8, the second hand test; a reading)
-
-While another player's turn runs, the original's sound manager takes no request (its +0x84 is 0,
-design-m8 §8.53), the focus's loss among them (`sound_focus_lost` 0x599C61): the tune of that turn
-(`AITheme0` to `AITheme2`) plays on behind other windows, where on the own turn and in the menus the
-music fades out. Options: (a) the client's: silent without the focus on every turn; (b) the
-original's. **Recommended (a)**: the original's reads as a slip of the shared switch, and two windows on
-one PC would sound at once. Built since M3: (a), left so meanwhile because the user's note of this
-test asks for silence without the focus. Blocks nothing.
-
-
-#### MCL-Q191 — Escape while typing in a battle keeps the line (E24 M8, §8.55, an oddity of the original)
-
-On the map Escape empties the chat's line (`chat_edit_cancel` 0x402240); in a battle it only closes the
-edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the original's; (b) emptied
-in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
-Blocks nothing.
-
 ### Map client sub-lane 1, E24's last task (`MCL-Q200` to `MCL-Q299`, then `MCL-Q500` to `MCL-Q599`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"). M6 closed 2026-12-28 with none open.
 
-(no open questions)
+#### MCL-Q516 — A right press betrays a buried event (E24 L3, design-last §9.32, an oddity of the original)
+
+A right press on ground names it and adds a line where it can be dug. Over a hidden event it cannot, so the line is missing
+and a careful player finds every event by it (`tile_diggable` 0x4FCCF0 reads the event's class; recorded, `popup-ground`).
+The dig itself betrays the event the same way since E09 T82 (`TWN-QUIRK-35`). Options: (a) as the original's; (b) the line
+shown over an event too, the dig's refusal alone telling it. **Recommended (a)**: it is the original's, for every player
+alike, and the dig tells it already. Built: (a). Blocks nothing.
+
+#### MCL-Q518 — A garrison's popup in the last town's colours (E24 L3, design-last §9.31, a slip of the original)
+
+A map garrison's quick view uses the towns' background picture without colouring it for anybody, so it shows as the last
+town's quick view left it: blue as in its file at first, then the colours of whatever town was looked at last (recorded,
+`popup-garrison-colours`). They say nothing of the garrison's owner. Options: (a) as the original's; (b) the owner's
+colours, a neutral one's the viewer's, as a town's. **Recommended (a)**: it is the original's look; (b) would be the clearer
+one if you want it as a fix. Built: (a). Blocks nothing.
+
+#### MCL-Q517 — The Lean To's mark on its name's line (E24 L3, design-last §9.30, a slip of the original)
+
+In the popups every object's mark (visited or not) stands under its name after a blank line; the Lean To's alone follows on
+the name's own line (0x414768 takes the hint's " %s" for "\n\n%s"). Options: (a) as the original's; (b) as every other
+object's. **Recommended (a)**: harmless. Built: (a). Blocks nothing.
+
+#### MCL-Q556 — When Replay Opponent Turn is enabled (E24 L8, a difference)
+
+The original enables the button where a turn record of another player's is kept (0x49DA70), also one the viewer saw nothing
+of: an enabled button whose replay shows nothing tells that somebody acted in the dark. A server never tells a view what
+it did not see (ADR-0008), so the client cannot know it. Options: (a) enabled where the others' turns told the viewer
+something of the map (built); (b) enabled after every other player's turn, whether it told something or not. Recommended:
+(a): the button then always shows something, and nothing hidden is hinted at. Blocks nothing.
+
+#### MCL-Q557 — The puzzle's pictures at the openings' edges (E24 L8, `cross-lane`; touches decision 284)
+
+The puzzle's projection told the pictures of those view tiles alone whose centre an uncovered piece lays open ("nothing at a
+piece's tabs", TWN-PUZ-002; decision 304 fixed the half-shown column's centre). The original draws the map under every
+uncovered pixel, so its openings end along the jigsaw's edge; ours would have had holes there, a tile's part each. Built:
+the pictures of every tile an uncovered piece touches (protocol v171), and for such a tile off the map the frame of the
+map's edge drawn there. Still never told: the view's place, the Grail's tile, a tile no uncovered piece touches. What it
+adds: a changed client could show the whole of a tile the original shows in part, and an edge's frame tells its column or
+row modulo 4, which the original's player sees on the screen as well. Kept from the player as before: a few pixels that no
+piece of four factions' pictures covers (Castle 2, Tower 4, Dungeon 7, Fortress 3), where the original shows the grey map
+from the start; ours shows what was under the window there until a piece beside them is gone. Options: (a) as built; (b) the pictures by the
+centres alone and the edges' parts left black; (c) as built, the edges' frames replaced by one plain frame. Recommended:
+(a), what a player of the original sees. Blocks nothing; (b) and (c) are small changes of the session.
+
+**MCL-Q564** (2026-12-29, E24 L9, a design choice; for the user and the adventure lane) **Who draws a
+Seer's name and a quest's text variant.** The original draws both as it reads the map (one of 48
+names, no two huts alike; one of three texts) and keeps them for the game, so every player reads the
+same. E12's decision 28 left both to the client. Built since E24 L9: the engine draws them when the
+game is built, after every other draw of the setup, and tells them with the quest log's entries
+(ADV-QST-014, protocol v171), as MCL-Q40 (a) has the engine draw a week's name and TWN-NAM-001 a
+town's. Options: (a) as built; (b) each client draws its own: two players of a network game read
+other names for the same hut, and a client that knows only the huts it has seen cannot keep the
+names apart. **Recommended (a).** Only the hash of a game with such objects moved (three golden
+replays).
+
+**MCL-Q565** (2026-12-29, E24 L9, a reading) **The meeting's Quest Log in a network trade.** The button
+of the viewing player's own hero opens the log of the **current player** (`swap_button_click`
+0x5B116A), not of the hero's owner as the hero screen's does. In a single game and a hot seat both are
+the same. In a network game's trade the player whose hero is visited is not the current one: his own
+Quest Log would show him the quests of the ally who visits him. Options: (a) his own quests; (b) the
+original's, the visitor's quests told to him while the trade is open (the server's, as TWN-VEW-009
+tells a garrison hero's). Built: (a), since no fact tells him another's quests. **Recommended (a):** a
+slip of the original's, and another player's hidden facts stay hidden.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
@@ -563,22 +548,15 @@ reworked (a state-hash change anyway). Blocks nothing.
 
 ### WoG lane (`WOG-Q<n>`)
 
-#### WOG-Q10 — WoG's creatures in the random draws, and WoGify's own swaps (E35 T2c2; for increment 2's checkpoint, blocks nothing)
+#### WOG-Q10 — WoGify's own swap of artifacts (E35 T2c2; for increment 2's checkpoint, blocks nothing)
 
-WOG-Q9 put WoG's artifacts into the regular random draws. Two things of the same kind are still as ERA has
-them; nothing of WoG's is played yet, so both can wait for the checkpoint.
+WOG-Q9 put WoG's artifacts into the regular random draws. The question's first half, the creatures, is answered
+(2026-12-29: in the draws too, E35 decision 27, `lanes/wog/QUESTIONS-ANSWERED.md`).
 
-1. **The creatures.** ERA draws no random monster and no Refugee Camp's creature among WoG's own; WoGify
-   (option 139) turns some monsters of the map into them. The pack follows with its
-   `not_random_monsters` list. (a) Drop the list: a random monster of a level can be one of WoG's, 11 of
-   the 25 being of level 7 (the nine of the 8th level, the Gorynych, the Dracolich), so a random level 7
-   guard is often far stronger, and a Refugee Camp can offer them. (b) Drop it for the monsters and keep it for the
-   camps (one list today: a small change in the adventure lane). (c) Keep it until the creatures'
-   abilities are built (increment 6). *Recommendation:* (b), with increment 6.
-2. **WoGify's option 143** ("new artifacts", on by default) swaps artifacts on the map for WoG's. With them
-   in the draws, building the swap too would hand them out twice. (a) The option decides whether WoG's
-   artifacts are in the draws. (b) The swap is built as well. *Recommendation:* (a), at increment 8 (off
-   needs the draws' list of artifacts left out, the adventure lane's).
+**WoGify's option 143** ("new artifacts", on by default) swaps artifacts on the map for WoG's. With them
+in the draws, building the swap too would hand them out twice. (a) The option decides whether WoG's
+artifacts are in the draws, as option 139 does for the creatures (decision 27). (b) The swap is built as well.
+*Recommendation:* (a), at increment 8 (off needs the draws' list of artifacts left out, the adventure lane's).
 
 ### Web lane (`WEB-Q<n>`)
 

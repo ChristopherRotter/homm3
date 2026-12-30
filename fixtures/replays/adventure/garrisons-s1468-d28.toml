@@ -373,20 +373,20 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xa85789bd13e2b227",
-    "0xcaa0839645a43a18",
-    "0xb490c663440f882a",
-    "0x31fff8cbf6118409",
-    "0xb25e7fdd51bcf8f7",
-    "0xf49cb11884501b1c",
-    "0xa1c229f9a099a813",
-    "0xa2b2816691bbedf1",
-    "0xd80cda21451f56c0",
-    "0x0c021c12e3aa74de",
-    "0x5bd30d2e0d2ac4bc",
-    "0x5f52cb2f01948d5f",
-    "0xe9253b1325dfc502",
-    "0x3dcfe0bfa4a379c9",
+    "0xf241f9a0cc5cab2c",
+    "0x90939a6fe9f7d257",
+    "0xf4d700a2315c4a1e",
+    "0x4e5e5d990c8bd85b",
+    "0xe9fa753b272ce1f5",
+    "0x888af78b35314fec",
+    "0x0033016c0d9949c9",
+    "0x4bd74b9a729ff607",
+    "0xcd0d1511a9094026",
+    "0xfe0f8e640bd77da6",
+    "0x0bc9745c31fb96c2",
+    "0xc603921afa81b68f",
+    "0x033448162fd1adee",
+    "0x2425e79debe56c29",
 ]
 
 [replay]
@@ -417,18 +417,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 37
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-garrisons-36.h3m"
 hash = "0xa3cbaec168902eb6"
-import_version = 44
+import_version = 45
 
 [result]
 day = 29
-final_hash = "0xacf59070c2bda209"
+final_hash = "0x0325850bc7fd9603"
 
 [[players]]
 colour = 0

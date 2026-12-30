@@ -402,6 +402,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             query: game::GameQuery::ThievesGuild,
         },
         // E09 T81b1 (v125).
+        // E24 M8's third look (v172): a hero's ways.
+        ClientMessage::GameQuery {
+            seq: 41,
+            query: game::GameQuery::Ways { hero: 3 },
+        },
         ClientMessage::GameQuery {
             seq: 41,
             query: game::GameQuery::Puzzle,
@@ -428,6 +433,17 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 43,
             query: game::GameQuery::TownScreen { town: 2 },
         },
+        // E24 L3 (v171).
+        ClientMessage::GameQuery {
+            seq: 44,
+            query: game::GameQuery::Tile {
+                at: game::Pos {
+                    x: 12,
+                    y: 7,
+                    level: 1,
+                },
+            },
+        },
         // E12 T31 (v144).
         ClientMessage::GameQuery {
             seq: 44,
@@ -450,6 +466,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 46,
             query: game::GameQuery::Rumour,
         },
+        // E24 L5 (v171).
+        ClientMessage::GameQuery {
+            seq: 146,
+            query: game::GameQuery::Biography { hero: 3 },
+        },
         // E24 M6 T9 (v161).
         ClientMessage::GameQuery {
             seq: 47,
@@ -459,6 +480,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
                 onto: 9,
                 steps: held_steps(),
             },
+        },
+        // E24 L10 (v171).
+        ClientMessage::GameQuery {
+            seq: 48,
+            query: game::GameQuery::Income,
         },
     ]);
     out.extend(
@@ -1558,6 +1584,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     pictures: game::PuzzlePictures {
                         palette: vec![game::TilePicture([4, 21, 0, 0, 0, 0, 2])],
                         tiles: vec![0, 1],
+                        // E24 L8 (v171): a tile open off the map, its edge's picture.
+                        edges: vec![game::PuzzleEdge(0, 33)],
                         templates: vec![game::TemplatePicture {
                             def: "AVLtree0.def".into(),
                             passable: [255, 255, 255, 255, 255, 127],
@@ -1569,6 +1597,29 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         objects: vec![game::PuzzleObject(2, 0, 0)],
                     },
                 }),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 4,
+            seq: 41,
+            answer: game::GameAnswer::Ways {
+                hero: 3,
+                ways: Some(game::Ways {
+                    origin: game::Pos {
+                        x: 5,
+                        y: 5,
+                        level: 1,
+                    },
+                    steps: "KjA4AAcoB".to_string(),
+                }),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 4,
+            seq: 42,
+            answer: game::GameAnswer::Ways {
+                hero: 3,
+                ways: None,
             },
         },
         ServerMessage::GameAnswer {
@@ -1701,6 +1752,22 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                 },
                                 formation: game::Formation::Tight,
                                 tactics: true,
+                                // v171 (E24 L5): its owner's quest log.
+                                quests: vec![game::QuestLogEntry {
+                                    object_type: 83,
+                                    anchor: game::Pos {
+                                        x: 3,
+                                        y: 4,
+                                        level: 0,
+                                    },
+                                    mission: game::QuestMission::Level { level: 12 },
+                                    deadline: Some(28),
+                                    reward: None,
+                                    // v171 (E24 L9): its variant and its seer.
+                                    variant: 2,
+                                    seer: Some(47),
+                                    hero: None,
+                                }],
                             },
                         },
                         game::AllyHero {
@@ -1719,6 +1786,26 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                     luck: -1,
                                 }],
                                 book: true,
+                                screen: game::AllyScreen {
+                                    level: 3,
+                                    experience: 2_100,
+                                    skills: vec![],
+                                    worn: vec![],
+                                    backpack: vec![],
+                                    mana: 7,
+                                    facts: game::HeroFacts {
+                                        primary: [1, 1, 2, 3],
+                                        morale: 0,
+                                        luck: 1,
+                                        mana_max: 30,
+                                        morale_luck: vec![],
+                                        stacks: vec![],
+                                        alliance: false,
+                                    },
+                                    formation: game::Formation::Loose,
+                                    tactics: false,
+                                    quests: vec![],
+                                },
                             },
                         },
                     ],
@@ -1731,6 +1818,38 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             answer: game::GameAnswer::TownScreen {
                 town: 3,
                 screen: None,
+            },
+        },
+        // E24 L3 (v171): a tile beside the view, one with guards and none.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 45,
+            answer: game::GameAnswer::Tile {
+                at: game::Pos {
+                    x: 12,
+                    y: 7,
+                    level: 1,
+                },
+                glance: Some(game::TileGlance {
+                    diggable: true,
+                    guards: vec![game::GuardKind {
+                        creature: 13,
+                        count_word: 4,
+                    }],
+                    seer: Some(47),
+                }),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 45,
+            answer: game::GameAnswer::Tile {
+                at: game::Pos {
+                    x: 0,
+                    y: 0,
+                    level: 0,
+                },
+                glance: None,
             },
         },
         // E12 T31 (v144): a monster by a hero's Visions, each answer, and none.
@@ -1813,11 +1932,44 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 }),
             },
         },
+        // E24 L10 (v171): the day's income, and none.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 55,
+            answer: game::GameAnswer::Income { income: None },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 56,
+            answer: game::GameAnswer::Income {
+                income: Some(vec![game::Amount {
+                    resource: 6,
+                    amount: u32::MAX,
+                }]),
+            },
+        },
         // E24 M6 T6c1a (v149): the tavern's rumour, each kind, and none.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 51,
             answer: game::GameAnswer::Rumour { rumour: None },
+        },
+        // E24 L5 (v171): a hero's biography of the map's, and none.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 146,
+            answer: game::GameAnswer::Biography {
+                hero: 3,
+                text: Some("A life.".into()),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 147,
+            answer: game::GameAnswer::Biography {
+                hero: 4,
+                text: None,
+            },
         },
         // E24 M6 T9 (v161; its lifts v162): a held artifact, none, and each refusal.
         ServerMessage::GameAnswer {
@@ -1933,6 +2085,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
         },
         ServerMessage::SeatBack { player: 1 },
         ServerMessage::GameHost { player: 1 },
+        // E24 M8's third look (v172): a player saved the game.
+        ServerMessage::GameSavedBy { player: 1 },
         // E24 M8 T6c (v148): Auto Combat's question in reply to a request, a hidden battle's
         // own, and the offer.
         ServerMessage::GameAsked {
@@ -2155,6 +2309,12 @@ pub(super) fn moves() -> game::Moves {
         steps: vec![2, 8 + 3, 0, 3 * 8 + 2],
         left: vec![1401, 1201, 0, 1301],
         guarded: vec![2],
+        // v171 (E24 L5): a town another team's army defends.
+        defended: vec![game::Pos {
+            x: 9,
+            y: 4,
+            level: 0,
+        }],
     }
 }
 
@@ -2284,6 +2444,7 @@ fn the_json_is_serdes_default_enum_form() {
         },
         ServerMessage::SeatBack { player: 1 },
         ServerMessage::GameHost { player: 2 },
+        ServerMessage::GameSavedBy { player: 3 },
     ]
     .map(|message| serde_json::to_string(&message).unwrap());
     assert_eq!(
@@ -2293,6 +2454,7 @@ fn the_json_is_serdes_default_enum_form() {
             r#"{"SeatAway":{"player":1,"grace_ms":null}}"#,
             r#"{"SeatBack":{"player":1}}"#,
             r#"{"GameHost":{"player":2}}"#,
+            r#"{"GameSavedBy":{"player":3}}"#,
         ]
     );
     // E24 M8 T6c (v148): Auto Combat over the wire.
@@ -2438,7 +2600,8 @@ fn the_json_is_serdes_default_enum_form() {
         concat!(
             r#"{"GameAnswer":{"n":5,"seq":3,"answer":{"Moves":{"hero":2,"moves":{"#,
             r#""origin":{"x":5,"y":5,"level":0},"points":1500,"steps":[2,11,0,26],"#,
-            r#""left":[1401,1201,0,1301],"guarded":[2]}}}}}"#
+            r#""left":[1401,1201,0,1301],"guarded":[2],"#,
+            r#""defended":[{"x":9,"y":4,"level":0}]}}}}}"#
         )
     );
     // A creation that does not say takes spectators (E16 M2 T4c).
@@ -2655,12 +2818,22 @@ fn the_json_is_serdes_default_enum_form() {
     let puzzle = game::PuzzlePictures {
         palette: vec![game::TilePicture([4, 21, 0, 0, 0, 0, 2])],
         tiles: vec![0, 1, 1],
+        edges: vec![],
         templates: vec![],
         objects: vec![game::PuzzleObject(20, 3, 0)],
     };
     assert_eq!(
         serde_json::to_string(&puzzle).unwrap(),
         r#"{"palette":[[4,21,0,0,0,0,2]],"tiles":[0,1,1],"templates":[],"objects":[[20,3,0]]}"#
+    );
+    // E24 L8 (v171): the tiles open but off the map, `[place, frame]`, left out where none is.
+    let edged = game::PuzzlePictures {
+        edges: vec![game::PuzzleEdge(19, 16)],
+        ..puzzle.clone()
+    };
+    assert_eq!(
+        serde_json::to_string(&edged).unwrap(),
+        r#"{"palette":[[4,21,0,0,0,0,2]],"tiles":[0,1,1],"edges":[[19,16]],"templates":[],"objects":[[20,3,0]]}"#
     );
     assert_eq!(
         (puzzle.objects[0].place(), puzzle.objects[0].template()),
@@ -2848,4 +3021,20 @@ fn a_chat_line_is_1_to_126_characters_without_a_control_character() {
     assert!(!is_line("a\tb"));
     assert!(!is_line("\u{7f}"));
     assert!(!is_line("\u{85}"));
+}
+
+// covers: TWN-PUZ-002
+#[test]
+fn a_puzzle_s_edge_is_the_original_s_picture_by_the_tile_s_place_beside_the_map() {
+    let frame = |x, y| game::PuzzleEdge::frame(x, y, 36);
+    assert_eq!(
+        [(-1, -1), (36, -1), (36, 36), (-1, 36)].map(|(x, y)| frame(x, y)),
+        [16, 17, 18, 19]
+    );
+    assert_eq!((frame(0, -1), frame(35, -1)), (20, 23));
+    assert_eq!((frame(36, 1), frame(36, 35)), (25, 27));
+    assert_eq!((frame(2, 36), frame(33, 36)), (30, 29));
+    assert_eq!((frame(-1, 3), frame(-1, 4)), (35, 32));
+    // Further out by both coordinates, the negative ones from 3 down.
+    assert_eq!((frame(-2, -1), frame(-3, 5), frame(40, 38)), (14, 5, 8));
 }

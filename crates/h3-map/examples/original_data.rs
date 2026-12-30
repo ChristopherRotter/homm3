@@ -1046,6 +1046,7 @@ fn check(
         prisoners: static_prisoners(rules, prisons),
         custom_types: Vec::new(),
         hero_looks: Vec::new(),
+        biographies: Vec::new(),
         roe: false,
         victory: Victory::Standard,
         loss: Loss::Standard,
@@ -5504,7 +5505,9 @@ fn played_growth(
         let mut week_started = false;
         for event in sink.drain(..) {
             match event {
-                GameEvent::WeekStarted { week: number, kind } => {
+                GameEvent::WeekStarted {
+                    week: number, kind, ..
+                } => {
                     (week, week_started) = (kind, true);
                     if number == 2 {
                         inputs_seen(&game, rules, &ids, &now, &mut add)?;

@@ -2,6 +2,18 @@
 
 The lane's answered questions, newest first, moved here from `docs/OPEN-QUESTIONS.md` ("Answered") on 2026-10-24 so that session start reads only the open ones. A decision recorded here is read when a doc, a code comment or a queue entry cites its id (`git grep 'CLT-Q12'`). When a question is answered, move its entry from `docs/OPEN-QUESTIONS.md` to the **top** of this file. Entries are kept as written.
 
+- *(2026-12-29, CLT-Q201, E29 M2; asked and answered the same day)* **What of E29's M2 starts while E24's last task runs.** Asked interactively
+  (one question): decision 10 lets M2 wait for E24's last task, whose builders were at work that evening (nothing of it in `master`). T1 (the size a
+  value) and its unmerged branches change 55 files alike, `window.rs`, `play.rs`, `timeline.rs` and `h3-sdl` among them; T2 (ours beside HD's) is the
+  harness alone. **Chosen: T2 now, T1 waits** (recommended). Not chosen: T1 as well, on E24's branch or on `master`; nothing of M2 yet.
+- *(2026-12-29, CLT-Q200, E29 M1 T3; asked and answered the same day)* **E29's checkpoint: the lanes, the reference, M2's
+  start, the rules.** Asked interactively (`AskUserQuestion`, one round of four, a recommendation each but the last) after the survey
+  of plain HD 5.8 (`docs/rules/surveys/E29-hd.md`). (1) The lanes: **split by screen, the client lane building the foundation first**
+  (recommended; not chosen: the map-client lane whole, the client lane whole). (2) The reference: **HD+ off**, as the user plays;
+  "make sure E33 learns about the decision" (recommended; not chosen: HD+ on, HD's default; the adventure lane's inbox tells E33).
+  (3) M2: **after E24's last task**, not waiting for E32's full-colour frame (recommended; not chosen: after both; now, beside E24).
+  (4) Rules as options of a game: **all four offered**: the quick combat replayed by hand, a hero invited in the Tavern, the
+  Castle Gate to allied Infernos, random map templates of one's own. E29's decisions 8 to 11.
 - *(E31 T7d6's note, CLT-Q199; asked and answered 2026-12-28; for the client, map-client, server and adventure lanes)* **A fought battle that names a hero its player has not seen: left as it is, with a note.** **Context.** At a jump's exit where an enemy hero stands out of sight, `BattleStarted` names that hero before any
   event has shown it; the player's `GameReveal`, which holds it, comes after the command's events. The
   quick battle tells `HeroSighted` first (ADV-FOG-004), a fought one does not. **What the clients do

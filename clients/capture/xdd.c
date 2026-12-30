@@ -180,7 +180,10 @@
       VirtualProtect's first five bytes (its hot-patch prologue) become a jump to vp_fixed, which
       fails a NULL as Windows does and hands every other call to VirtualProtectEx. h3hota.exe
       imports DDRAW.dll, not xdd.dll: the harness's run copy names this DLL instead
-      (hota-setup.sh), the installation's never changes.
+      (hota-setup.sh), the installation's never changes. HD's patcher passes the same NULL
+      (E29 M1 T2; the runbook, "HD"): the same fix where HD's core `_hd3_.dll` is among the
+      process's DLLs. That core starts before DDRAW.dll's turn, so its run copy also names this
+      DLL in place of VERSION.dll, its first import, whose three functions xdd.def forwards.
   12. The computer player's trace (E31 T2k, *provisional*; the runbook, "The computer's trace
       (E31 T2k)"): with H3AI set as well, 15 calls of the computer's turn go through ai_thunk_call,
       each only where its bytes are the call the table names (as 10.'s): ai_player_turn's
@@ -2469,7 +2472,8 @@ static BOOL WINAPI vp_fixed(void *addr, SIZE_T size, DWORD prot, DWORD *old)
     return VirtualProtectEx(GetCurrentProcess(), addr, size, prot, old);
 }
 
-/* 11.: in h3hota.exe, kernelbase's VirtualProtect jumps to vp_fixed; 1 when placed. */
+/* 11.: in h3hota.exe, and beside HD's core (E29 M1 T2), kernelbase's VirtualProtect jumps to
+   vp_fixed; 1 when placed. */
 static int hota_fix(void)
 {
     char exe[MAX_PATH];
@@ -2480,7 +2484,7 @@ static int hota_fix(void)
     if (n == 0 || n >= sizeof exe)
         return 0;
     name = strrchr(exe, '\\');
-    if (lstrcmpiA(name ? name + 1 : exe, "h3hota.exe"))
+    if (lstrcmpiA(name ? name + 1 : exe, "h3hota.exe") && !GetModuleHandleA("_hd3_.dll"))
         return 0;
     at = (BYTE *)GetProcAddress(GetModuleHandleA("kernelbase.dll"), "VirtualProtect");
     /* Only over the hot-patch prologue (mov edi, edi; push ebp; mov ebp, esp). */

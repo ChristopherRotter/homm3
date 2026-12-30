@@ -760,19 +760,21 @@ pub enum Child {
     Creature(Box<Modal>),
 }
 
-/// A level-up over the window (§6.45): its dialog ([`crate::levels::dialog`]), its offers' count
+/// A level-up over the window (§6.45): its dialog ([`crate::levels::dialog`]), its offers'
+/// descriptions (a right press on one holds it: E24 L3, `docs/epics/E24-design-last.md` §9.33)
 /// and whether its OK answers the engine's decision (two offers) or tells a level given at once.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LevelBox {
     open: message::Open,
-    offers: usize,
+    offers: Vec<String>,
     asks: bool,
 }
 
 impl LevelBox {
-    /// The level-up of `dialog` with `offers` offers, `asks` its decision open.
+    /// The level-up of `dialog` with an offer of each of `offers`' descriptions, `asks` its
+    /// decision open.
     #[must_use]
-    pub fn new(dialog: MessageBox, offers: usize, asks: bool) -> Self {
+    pub fn new(dialog: MessageBox, offers: Vec<String>, asks: bool) -> Self {
         Self {
             open: message::Open::new(dialog),
             offers,
@@ -796,16 +798,24 @@ impl LevelBox {
 
     /// The offer `n` chosen, if there is one.
     fn choose(&mut self, n: usize) -> Outcome {
-        if crate::levels::choose(&mut self.open.message, n, self.offers) {
+        if crate::levels::choose(&mut self.open.message, n, self.offers.len()) {
             Outcome::Changed
         } else {
             Outcome::Nothing
         }
     }
 
+    /// The description of the offer under a right press at `point` (`level_up_dialog_proc` 0x4F9780);
+    /// none while the mouse holds its OK.
+    fn described(&self, point: [i32; 2]) -> Option<String> {
+        crate::levels::offer_at(&self.open.message, point)
+            .filter(|_| !self.open.holds_mouse())
+            .and_then(|n| self.offers.get(n).cloned())
+    }
+
     /// The offer its OK takes.
     fn offer(&self) -> SkillOffer {
-        match crate::levels::chosen(&self.open.message, self.offers) {
+        match crate::levels::chosen(&self.open.message, self.offers.len()) {
             Some(1) => SkillOffer::Second,
             _ => SkillOffer::First,
         }
@@ -1556,7 +1566,7 @@ impl Open {
     }
 
     /// The right button pressed at `point` (nothing while another window shows over it or the mouse
-    /// holds a button): over a creature type's dialog run modally the description of the item there
+    /// holds a button): over a level-up its offer's description there (E24 L3); over a creature type's dialog run modally the description of the item there
     /// (E24 M6 T9, design §6.49); else an artifact's box, a creature type's dialog, GENRLTXT 484 on the
     /// large pictures with no slot selected, a button's help (a disabled one's too), any other
     /// item's hint if it has one (the cursor's place's, a text's while it is drawn, the bar's:
@@ -1569,8 +1579,15 @@ impl Open {
                 None => Answer::Nothing,
             };
         }
-        let busy = self.child.is_some() || !self.levels.is_empty();
-        if busy || self.input.held().is_some() || self.bar.held() {
+        if self.child.is_some() {
+            return Answer::Nothing;
+        }
+        if let Some(level) = self.levels.front() {
+            return level
+                .described(point)
+                .map_or(Answer::Nothing, |text| Answer::Open(Opening::Popup(text)));
+        }
+        if self.input.held().is_some() || self.bar.held() {
             return Answer::Nothing;
         }
         let Some(id) = self.under(point, true) else {

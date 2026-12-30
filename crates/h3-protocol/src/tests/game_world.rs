@@ -241,8 +241,7 @@ fn a_world_view_is_told_its_caster_s_owner_with_the_map_s_pictures_of_its_ground
             assert_eq!(told.palette[n as usize - 1], pictures.tiles[i], "tile {i}");
         }
     }
-    // The decoration with a tile shown (its masks' or its anchor's, as a snapshot's scenery) and
-    // the flat objects (the plains among them), in the map's order, each with the map's
+    // The decoration drawing on a tile shown, as a snapshot's scenery, and the flat objects (the plains among them), in the map's order, each with the map's
     // template; nothing else.
     let index = |p: EnginePos| {
         (usize::from(p.level) * height + usize::from(p.y)) * width + usize::from(p.x)
@@ -250,8 +249,11 @@ fn a_world_view_is_told_its_caster_s_owner_with_the_map_s_pictures_of_its_ground
     let expected: Vec<(Pos, u32)> = (map.objects().iter().enumerate())
         .filter(|&(i, object)| {
             let scenery = object.object_type.is_none() && pictures.objects[i].is_some();
-            let on_shown =
-                || (object.tiles(map).chain([object.anchor])).any(|p| shown.contains(&index(p)));
+            let on_shown = || {
+                let template = pictures.objects[i].unwrap_or(u32::MAX);
+                (super::game_pictures::drawn_on(&pictures, template, object, map).iter())
+                    .any(|&p| shown.contains(&index(p)))
+            };
             let flat = || {
                 (built.flat.iter())
                     .any(|f| Some(f.object_type) == object.object_type && f.anchor == object.anchor)

@@ -39,7 +39,7 @@ pub(crate) struct Ending {
     queue: Vec<Fact>,
     /// The turn's timer held.
     held: bool,
-    /// The walks the view missed asked of the map, before the boxes of its end.
+    /// The map told of the end, whose boxes come once what still shows of the others' walks is over.
     walked: bool,
     /// The end's box told, or none to tell.
     told: bool,
@@ -51,11 +51,6 @@ impl Ending {
     /// Save chosen in a game that keeps none: why, by the key of its words, said at the next pass.
     pub(crate) const fn saveless(&mut self, key: &'static str) {
         self.saveless = Some(key);
-    }
-
-    /// Whether the walks the view missed show before its end's boxes, or did.
-    pub(crate) const fn walked(&self) -> bool {
-        self.walked
     }
 }
 

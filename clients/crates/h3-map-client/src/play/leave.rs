@@ -10,7 +10,7 @@ use h3_map_view::clock::Linked;
 use h3_map_view::ending::Fact;
 use h3_protocol::wire::Refusal;
 
-use super::{Hosting, Kept, Viewed, humans};
+use super::{Hosting, Kept, Viewed, humans_of};
 use crate::host::Host as GameHost;
 use crate::hot_seat::Seats;
 use crate::leaving::Leaving;
@@ -222,6 +222,7 @@ where
                     hosts = player == self.player;
                     None
                 }
+                Presence::Saved(player) => self.colour_of(player).map(Linked::Saved),
             };
             self.kept.link.extend(line);
         }
@@ -233,7 +234,7 @@ where
 
     /// Those handed over ([`Self::leavings`]).
     fn left(&mut self) {
-        let mut now = humans(self.hot, self.player);
+        let mut now = humans_of(self.hot, self.player);
         if now.is_empty() {
             return;
         }

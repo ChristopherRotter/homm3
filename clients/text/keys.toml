@@ -2534,6 +2534,84 @@ id = "map.hill-fort.hint.upgrade"
 args = { creature = "text" }
 original = [{ at = "GENRLTXT:319", printf = ["creature"] }]
 
+# The Kingdom Overview (E24 L10, docs/epics/E24-design-last.md §9.101 to §9.103; Overview.txt's
+# records at 0x6A7EC0): the title's labels (0x51E330; the third of the heroes' page, record 2, is
+# never shown), the right presses' boxes of the pages' and the artifacts' buttons
+# (`kingdom_overview_click` 0x51EE50), their hints (0x520E30); a flag's count by the executable's
+# `%i`; a hero's row's label and its buttons' captions, a town's row's labels
+# (`kingdom_overview_draw` 0x51BD50); the executable's own words of the dwellings of four creatures,
+# and a Shipyard's name (the Castle's building 20).
+[[key]]
+id = "map.overview.label"
+contexts = ["heroes", "skills", "town", "garrison", "visitor"]
+original = [
+    { form = "heroes", at = "OVERVIEW:0" },
+    { form = "skills", at = "OVERVIEW:1" },
+    { form = "town", at = "OVERVIEW:3" },
+    { form = "garrison", at = "OVERVIEW:4" },
+    { form = "visitor", at = "OVERVIEW:5" },
+]
+
+[[key]]
+id = "map.overview.help"
+contexts = ["heroes", "towns", "equipped", "misc", "backpack"]
+original = [
+    { form = "heroes", at = "OVERVIEW:6" },
+    { form = "towns", at = "OVERVIEW:7" },
+    { form = "equipped", at = "OVERVIEW:8" },
+    { form = "misc", at = "OVERVIEW:9" },
+    { form = "backpack", at = "OVERVIEW:10" },
+]
+
+[[key]]
+id = "map.overview.hint"
+contexts = ["heroes", "towns", "equipped", "misc", "backpack"]
+original = [
+    { form = "heroes", at = "OVERVIEW:11" },
+    { form = "towns", at = "OVERVIEW:12" },
+    { form = "equipped", at = "OVERVIEW:13" },
+    { form = "misc", at = "OVERVIEW:14" },
+    { form = "backpack", at = "OVERVIEW:15" },
+]
+
+[[key]]
+id = "map.overview.count"
+args = { count = "number" }
+original = [{ at = "EXE:0x6755B4", printf = ["count"] }]
+
+[[key]]
+id = "map.overview.artifacts"
+original = [{ at = "GENRLTXT:259" }]
+
+[[key]]
+id = "map.overview.tab"
+contexts = ["equipped", "misc", "backpack"]
+original = [
+    { form = "equipped", at = "GENRLTXT:260" },
+    { form = "misc", at = "GENRLTXT:262" },
+    { form = "backpack", at = "GENRLTXT:263" },
+]
+
+[[key]]
+id = "map.overview.growth"
+original = [{ at = "GENRLTXT:266" }]
+
+[[key]]
+id = "map.overview.available"
+original = [{ at = "GENRLTXT:267" }]
+
+[[key]]
+id = "map.overview.elementals"
+original = [{ at = "EXE:0x681850" }]
+
+[[key]]
+id = "map.overview.golems"
+original = [{ at = "EXE:0x681848" }]
+
+[[key]]
+id = "map.overview.shipyard"
+original = [{ at = "BLDGSPEC:3" }]
+
 # The market window (E24 M6 T6d1, docs/epics/E24-design-m6.md §6.37; `market_resources_redraw`
 # 0x5EA6E0, `market_transfer_redraw` 0x5EAF50 and their hints 0x5ED3A0, 0x5ED850): the title by
 # the kind (a town's Marketplace, a Trading Post); screen 0's trader (an offer of a pair with the
@@ -3213,6 +3291,18 @@ id = "map.find.library-refused"
 original = [{ at = "ADVEVENT:68" }]
 
 [[key]]
+id = "map.find.arena-visited"
+original = [{ at = "ADVEVENT:1" }]
+
+[[key]]
+id = "map.find.school-visited"
+original = [{ at = "ADVEVENT:72" }]
+
+[[key]]
+id = "map.find.war-visited"
+original = [{ at = "ADVEVENT:159" }]
+
+[[key]]
 id = "map.find.idol"
 original = [{ at = "ADVEVENT:62" }]
 
@@ -3422,6 +3512,162 @@ original = [{ at = "ADVEVENT:138" }]
 id = "map.find.stables-both"
 original = [{ at = "ADVEVENT:139" }]
 
+# The objects that give what they hold, or tell that they hold nothing (E24 L1;
+# docs/epics/E24-design-last.md §9.11; `visit_object` 0x4A84F0's cases): the Water Wheel (164 its gold,
+# 165 empty), the Mystical Garden (92, 93), the Lean-to (64, 65), the Wagon (154 a resource, 155 an
+# artifact, 156 nothing), the Campfire (23), the Flotsam (51 nothing, 52 wood, 53 wood and some gold, 54
+# more of both), the Sea Chest (116 nothing, 117 an artifact and gold, 118 gold), the Shipwreck Survivor
+# (125, 126 a full backpack), a Spell Scroll (135 with the spell's name), a treasure chest's artifact
+# (145), the Scholar (115), the Corpse (37 with the artifact's name after it, a full backpack GENRLTXT
+# 47 with a full stop, 38 nothing) and an artifact or a scroll left for want of room (2). `item` is the
+# artifact's name, a scroll's spell's.
+[[key]]
+id = "map.find.water-wheel"
+original = [{ at = "ADVEVENT:164" }]
+
+[[key]]
+id = "map.find.water-wheel-empty"
+original = [{ at = "ADVEVENT:165" }]
+
+[[key]]
+id = "map.find.mystical-garden"
+original = [{ at = "ADVEVENT:92" }]
+
+[[key]]
+id = "map.find.mystical-garden-empty"
+original = [{ at = "ADVEVENT:93" }]
+
+[[key]]
+id = "map.find.lean-to"
+original = [{ at = "ADVEVENT:64" }]
+
+[[key]]
+id = "map.find.lean-to-empty"
+original = [{ at = "ADVEVENT:65" }]
+
+[[key]]
+id = "map.find.wagon"
+original = [{ at = "ADVEVENT:154" }]
+
+[[key]]
+id = "map.find.wagon-artifact"
+args = { item = "text" }
+original = [{ at = "ADVEVENT:155", printf = ["item"] }]
+
+[[key]]
+id = "map.find.wagon-empty"
+original = [{ at = "ADVEVENT:156" }]
+
+[[key]]
+id = "map.find.campfire"
+original = [{ at = "ADVEVENT:23" }]
+
+[[key]]
+id = "map.find.flotsam-empty"
+original = [{ at = "ADVEVENT:51" }]
+
+[[key]]
+id = "map.find.flotsam-wood"
+original = [{ at = "ADVEVENT:52" }]
+
+[[key]]
+id = "map.find.flotsam-some"
+original = [{ at = "ADVEVENT:53" }]
+
+[[key]]
+id = "map.find.flotsam-much"
+original = [{ at = "ADVEVENT:54" }]
+
+[[key]]
+id = "map.find.sea-chest-empty"
+original = [{ at = "ADVEVENT:116" }]
+
+[[key]]
+id = "map.find.sea-chest-artifact"
+args = { item = "text" }
+original = [{ at = "ADVEVENT:117", printf = ["item"] }]
+
+[[key]]
+id = "map.find.sea-chest"
+original = [{ at = "ADVEVENT:118" }]
+
+[[key]]
+id = "map.find.survivor"
+args = { item = "text" }
+original = [{ at = "ADVEVENT:125", printf = ["item"] }]
+
+[[key]]
+id = "map.find.survivor-full"
+original = [{ at = "ADVEVENT:126" }]
+
+[[key]]
+id = "map.find.scroll"
+args = { item = "text" }
+original = [{ at = "ADVEVENT:135", printf = ["item"] }]
+
+[[key]]
+id = "map.find.chest-artifact"
+args = { item = "text" }
+original = [{ at = "ADVEVENT:145", printf = ["item"] }]
+
+[[key]]
+id = "map.find.scholar"
+original = [{ at = "ADVEVENT:115" }]
+
+[[key]]
+id = "map.find.corpse"
+args = { text = "text", item = "text" }
+original = [{ at = "EXE:0x660344", printf = ["text", "item"] }]
+
+[[key]]
+id = "map.find.corpse-text"
+original = [{ at = "ADVEVENT:37" }]
+
+[[key]]
+id = "map.find.corpse-gold"
+args = { text = "text" }
+original = [{ at = "EXE:0x677758", printf = ["text"] }]
+
+[[key]]
+id = "map.find.corpse-gold-text"
+original = [{ at = "GENRLTXT:47" }]
+
+[[key]]
+id = "map.find.corpse-empty"
+original = [{ at = "ADVEVENT:38" }]
+
+[[key]]
+id = "map.find.backpack-full"
+original = [{ at = "ADVEVENT:2" }]
+
+# The visits whose box is its text alone (E24 L1; docs/epics/E24-design-last.md §9.16): a Prison
+# (`visit_prison`: 102 freed, 103 eight heroes, 104 the prisoner gone), a Whirlpool's losses
+# (`whirlpool_losses`: 168), a one-way monolith's exit (`visit_object`'s case 44: 70), a Subterranean Gate
+# without a pair (its case 103: 153).
+[[key]]
+id = "map.find.prison"
+original = [{ at = "ADVEVENT:102" }]
+
+[[key]]
+id = "map.find.prison-crowded"
+original = [{ at = "ADVEVENT:103" }]
+
+[[key]]
+id = "map.find.prison-deserted"
+original = [{ at = "ADVEVENT:104" }]
+
+[[key]]
+id = "map.find.whirlpool"
+original = [{ at = "ADVEVENT:168" }]
+
+[[key]]
+id = "map.find.monolith-exit"
+original = [{ at = "ADVEVENT:70" }]
+
+[[key]]
+id = "map.find.gate-alone"
+original = [{ at = "ADVEVENT:153" }]
+
 # A flag raised (E24 M4 T2d1; docs/epics/E24-design.md §5.6): a Lighthouse taken (`visit_object`'s
 # case 42, 0x4A9479: ADVEVENT 69, no picture). A mine's box: the `mine-event` family.
 [[key]]
@@ -3608,6 +3854,101 @@ original = [{ at = "ADVEVENT:45", printf = ["artifact"] }]
 [[key]]
 id = "map.find.den"
 original = [{ at = "ADVEVENT:142" }]
+
+# An Obelisk's visit (`visit_object` 0x4A9872; E24 L8, docs/epics/E24-design-last.md §9.82): the
+# player's first there, before its puzzle map, and a later one.
+
+[[key]]
+id = "map.find.obelisk"
+original = [{ at = "ADVEVENT:96" }]
+
+[[key]]
+id = "map.find.obelisk-visited"
+original = [{ at = "ADVEVENT:97" }]
+
+# A dig (`hero_dig` 0x40EC90; E24 L8, design-last §9.81): its refusals, the empty hole's box and the
+# Grail's, whose text the artifact's name follows (0x40F01C: `%s%s`).
+
+[[key]]
+id = "map.dig.not-full-day"
+original = [{ at = "GENRLTXT:57" }]
+
+[[key]]
+id = "map.dig.backpack-full"
+original = [{ at = "GENRLTXT:248" }]
+
+[[key]]
+id = "map.dig.water"
+original = [{ at = "GENRLTXT:61" }]
+
+[[key]]
+id = "map.dig.not-diggable"
+original = [{ at = "GENRLTXT:98" }]
+
+[[key]]
+id = "map.dig.found"
+original = [{ at = "GENRLTXT:59" }]
+
+[[key]]
+id = "map.dig.nothing"
+original = [{ at = "GENRLTXT:60" }]
+
+# The puzzle map's title (0x52C1E0; E24 L8, design-last §9.82).
+
+[[key]]
+id = "map.puzzle.title"
+original = [{ at = "GENRLTXT:464" }]
+
+# The Adventure Options window (0x4051D0, its procedure 0x405730; E24 L8, design-last §9.80): each
+# button's hint and its help (Help.txt's records 370 to 374 and 376, their two columns).
+
+[[key]]
+id = "map.adventure.world.hint"
+original = [{ at = "HELP:370" }]
+
+[[key]]
+id = "map.adventure.world.help"
+original = [{ at = "HELP:370:1" }]
+
+[[key]]
+id = "map.adventure.puzzle.hint"
+original = [{ at = "HELP:371" }]
+
+[[key]]
+id = "map.adventure.puzzle.help"
+original = [{ at = "HELP:371:1" }]
+
+[[key]]
+id = "map.adventure.scenario.hint"
+original = [{ at = "HELP:372" }]
+
+[[key]]
+id = "map.adventure.scenario.help"
+original = [{ at = "HELP:372:1" }]
+
+[[key]]
+id = "map.adventure.dig.hint"
+original = [{ at = "HELP:373" }]
+
+[[key]]
+id = "map.adventure.dig.help"
+original = [{ at = "HELP:373:1" }]
+
+[[key]]
+id = "map.adventure.replay.hint"
+original = [{ at = "HELP:374" }]
+
+[[key]]
+id = "map.adventure.replay.help"
+original = [{ at = "HELP:374:1" }]
+
+[[key]]
+id = "map.adventure.ok.hint"
+original = [{ at = "HELP:376" }]
+
+[[key]]
+id = "map.adventure.ok.help"
+original = [{ at = "HELP:376:1" }]
 
 [[key]]
 id = "map.ask.bank"
@@ -5686,6 +6027,73 @@ original = [{ at = "ARRAYTXT:195" }]
 id = "map.popup.word.8"
 original = [{ at = "ARRAYTXT:198" }]
 
+# A right press's popups of the adventure screen but the monsters' and the heroes' (E24 L3;
+# docs/epics/E24-design-last.md §9.30; `object_popup_text` 0x4137C0): a tile not explored
+# (GENRLTXT 62; past the map's edge nothing, its 111 never reached: 0x40A610); land's name (TerrName.txt, `terrain-name.<n>`, or its
+# special ground's, `object.<class>`) with, where it can be dug, 331 on the next line; an object's
+# bonus on its next line, its mark, its owner's name, its guards or its quest after a blank one
+# ("\n%s" 0x6603C0, "\n\n%s" 0x6603C4); each kind of its guards, after the first behind ", " and
+# 238 (`army_description_text` 0x40ABE0). The status window's help (110). Only the map viewer lists
+# them.
+[[key]]
+id = "map.popup.unexplored"
+original = [{ at = "GENRLTXT:62" }]
+
+[[key]]
+id = "map.popup.diggable"
+original = [{ at = "GENRLTXT:331" }]
+
+[[key]]
+id = "map.popup.line"
+args = { text = "text" }
+original = [{ at = "EXE:0x6603C0", printf = ["text"] }]
+
+[[key]]
+id = "map.popup.paragraph"
+args = { text = "text" }
+original = [{ at = "EXE:0x6603C4", printf = ["text"] }]
+
+[[key]]
+id = "map.popup.and"
+original = [{ at = "GENRLTXT:238" }]
+
+[[key]]
+id = "map.popup.status-window"
+original = [{ at = "GENRLTXT:110" }]
+
+# A right press on a message box's picture (E24 L3; docs/epics/E24-design-last.md §9.34;
+# `choice_frame_popup` 0x4F0B20): the resources' and gold's text, the experience's, the spell points'
+# (the other pictures' are the artifacts', the spells', the skills', luck's and morale's own).
+[[key]]
+id = "map.popup.picture.resource"
+original = [{ at = "GENRLTXT:243" }]
+
+[[key]]
+id = "map.popup.picture.experience"
+original = [{ at = "GENRLTXT:242" }]
+
+[[key]]
+id = "map.popup.picture.spell-points"
+original = [{ at = "GENRLTXT:150" }]
+
+[[family]]
+id = "terrain-name"
+table = "TERRNAME"
+first = 0
+count = 10
+column = 0
+optional = true
+
+# The adventure screen's items' right-click texts (E24 L3; `panel_right_click` 0x402E70), the pairs'
+# second texts, `map-help.<n>` for `map-hint.<n>`'s item. Only the map viewer lists it.
+[[family]]
+id = "map-help"
+table = "HELP"
+first = 291
+count = 27
+column = 1
+optional = true
+
 # What a map object's hint adds on its entrance (E24 M3 T6a2a; docs/epics/E24-design.md §4.11):
 # its bonus, once the viewing player knows its kind, then its mark, each by the executable's " %s"
 # (0x66034C); the bonus XtraInfo.txt's record per class (`xtra_info` 0x69127C as `xtrainfo_load`
@@ -5993,6 +6401,127 @@ original = [
     { form = "guard-1", at = "SEERHUT:45:4", printf = ["what"] },
     { form = "guard-2", at = "SEERHUT:45:5", printf = ["what"] },
     { form = "guard-3", at = "SEERHUT:45:6", printf = ["what"] },
+]
+
+# A quest's row in the quest log (0x574070 a Seer's Hut's, 0x572D60 a Quest Guard's; E24 L9): SeerHut.txt's
+# "log" record 5 x type + 1, a form by the seer's or the guard's variant (its column), with the
+# quest's list (its vtable +0x18) and a hut's seer. Type 9's (belong to a player) is empty: such a quest is in no
+# log (0x52E513).
+
+[[key]]
+id = "map.quest-log.1"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:6:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:6:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:6:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:6:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:6:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:6:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.2"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:11:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:11:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:11:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:11:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:11:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:11:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.3"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:16:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:16:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:16:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:16:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:16:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:16:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.4"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:21:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:21:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:21:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:21:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:21:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:21:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.5"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:26:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:26:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:26:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:26:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:26:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:26:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.6"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:31:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:31:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:31:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:31:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:31:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:31:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.7"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:36:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:36:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:36:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:36:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:36:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:36:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.8"
+args = { what = "text", name = "text" }
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:41:1", printf = ["what", "name"] },
+    { form = "seer-2", at = "SEERHUT:41:2", printf = ["what", "name"] },
+    { form = "seer-3", at = "SEERHUT:41:3", printf = ["what", "name"] },
+    { form = "guard-1", at = "SEERHUT:41:4", printf = ["what"] },
+    { form = "guard-2", at = "SEERHUT:41:5", printf = ["what"] },
+    { form = "guard-3", at = "SEERHUT:41:6", printf = ["what"] },
+]
+
+[[key]]
+id = "map.quest-log.9"
+contexts = ["seer-1", "seer-2", "seer-3", "guard-1", "guard-2", "guard-3"]
+original = [
+    { form = "seer-1", at = "SEERHUT:46:1" },
+    { form = "seer-2", at = "SEERHUT:46:2" },
+    { form = "seer-3", at = "SEERHUT:46:3" },
+    { form = "guard-1", at = "SEERHUT:46:4" },
+    { form = "guard-2", at = "SEERHUT:46:5" },
+    { form = "guard-3", at = "SEERHUT:46:6" },
 ]
 
 # The owners' and contents' names (E24 M3 T6a2b). Only the map viewer lists them.
@@ -6424,7 +6953,19 @@ original = [{ at = "GENRLTXT:463" }]
 id = "shell.multiplayer.failure.refused"
 original = [{ at = "GENRLTXT:456" }]
 
-# Why a join was refused (E24 M8 T10, design-m8 §8.58), the client's own: the second box of the
+# The row of a game begun that this machine keeps a seat of, which Join takes again (E24 M8's third
+# look, design-m8 §8.70; MCL-Q196 (b)), the client's own.
+[[key]]
+id = "shell.multiplayer.running"
+args = { name = "text" }
+
+# The address's line in the client's profile (MCL-Q122 (b), design-m8 §8.71): the server's address in
+# the client's own words, two lines as GENRLTXT 460's, which the original's profile keeps.
+[[key]]
+id = "shell.multiplayer.server"
+args = { address = "text" }
+
+# Why a join or a game was refused (E24 M8 T10, design-m8 §8.58), the client's own: the second box of the
 # original's Search holds its network library's error text (`dplay_error_text` 0x497C50), which no
 # refusal of a server has.
 [[key]]
@@ -6452,6 +6993,14 @@ id = "shell.multiplayer.reason.stopped"
 
 [[key]]
 id = "shell.multiplayer.reason.saves"
+
+# A game not opened (MCL-Q127 (b), design-m8 §8.71): a server that takes no more games, one that takes
+# no game of its players' own.
+[[key]]
+id = "shell.multiplayer.reason.games"
+
+[[key]]
+id = "shell.multiplayer.reason.hosts"
 
 [[key]]
 id = "shell.multiplayer.reason.other"

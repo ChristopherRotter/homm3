@@ -9,14 +9,14 @@ commands = [
     "0 town build 0 21",
 ]
 checkpoints = [
-    "0xd5f89e9bd5917eb3",
-    "0x82f48e174c51da18",
-    "0xd2a4ce220b0793b5",
-    "0xef335e40576ec164",
-    "0xac89c2926a162efb",
-    "0xa70bb4114b0c1f90",
-    "0x8e71f8b72d2ce028",
-    "0xda9a3f0ecfd6c4a8",
+    "0x8b242fe367699296",
+    "0xdd5b4e0ef2f20179",
+    "0xdd4c2409daa3aaf8",
+    "0x7efafdbee4b44bfd",
+    "0xde7cd10b4425fa56",
+    "0xe3f958918a021fa5",
+    "0x305e070a431d2cfd",
+    "0x24efeb8a4b7f08cf",
 ]
 
 [replay]
@@ -46,18 +46,18 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 51
+game_state_hash_version = 52
 adventure_state_hash_version = 37
 checkpoint_every = 1
 
 [map]
 path = "fixtures/maps/e09-travel-36.h3m"
 hash = "0x6cc405f9742db966"
-import_version = 44
+import_version = 45
 
 [result]
 day = 3
-final_hash = "0xda9a3f0ecfd6c4a8"
+final_hash = "0x24efeb8a4b7f08cf"
 
 [[players]]
 colour = 0

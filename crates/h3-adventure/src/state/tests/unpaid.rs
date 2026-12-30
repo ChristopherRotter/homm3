@@ -175,12 +175,36 @@ fn a_walk_stopped_before_the_step_not_paid_keeps_its_points() {
     assert_eq!(stopped.walk_on(context, RED, &held, 1, &mut Vec::new()), 1);
     assert_eq!(stopped.walk_stopped(context, &held, 1).dropped, 2);
     assert_eq!(at(&stopped), (p(1, 0), 270));
-    // Not stopped, its end tries the third.
+    // Not stopped, its end tries the third, by a step of its own: stopped before it, its points stay.
+    assert!(held.ends_by_a_step() && !held.visits_from_beside());
     start.walk_step(context, RED, &held, 1, &mut Vec::new());
     assert_eq!(at(&start), (p(2, 0), 120));
+    let mut stopped = start.clone();
+    assert_eq!(stopped.walk_on(context, RED, &held, 2, &mut Vec::new()), 2);
+    assert_eq!(stopped.walk_stopped(context, &held, 2).dropped, 1);
+    assert_eq!(at(&stopped), (p(2, 0), 120));
     let turn = (Weekday::FIRST, &mut stream());
     let end = start.walk_end(context, RED, &held, turn, &mut Vec::new());
     assert_eq!((end.dropped, at(&start)), (1, (p(2, 0), 0)));
+    // One paid step and the one tried: held too. The tried one alone is the whole walk.
+    start.heroes[0].movement = 270;
+    let turn = (RED, Weekday::FIRST, &mut stream());
+    let back = AdventureCommand::Walk {
+        hero: HERO,
+        path: vec![p(3, 0), p(4, 0)],
+    };
+    let mut again = start.clone();
+    let first = again.apply(&rules.0, &rules.1, &heroes, turn, &back, &mut Vec::new());
+    assert_eq!(first.unwrap().walk.map(|w| w.len()), Some(1));
+    start.heroes[0].movement = 120;
+    let turn = (RED, Weekday::FIRST, &mut stream());
+    let one = AdventureCommand::Walk {
+        hero: HERO,
+        path: vec![p(3, 0)],
+    };
+    let whole = start.apply(&rules.0, &rules.1, &heroes, turn, &one, &mut Vec::new());
+    assert!(whole.unwrap().walk.is_none());
+    assert_eq!(at(&start), (p(2, 0), 0));
 }
 
 // covers: ADV-MOV-006, ADV-MOV-007, ADV-MON-006, ADV-FOG-001

@@ -4,7 +4,8 @@ Pre-refined tasks of the map client lane, in order, then the inbox of discovered
 
 ## Tasks
 
-**Next of M8:** T11, the others' turns shown at the start of one's own (below).
+**No task of the lane's own is open:** what is left of E24 is "The last task", the sub-lane's (below), M8's rest with it (L13). After E24:
+the inbox's released work (E34's batch MC, E29's T5 and T6), each cut with the user at its start.
 
 Epic: E24, the adventure map client. **M1** (stills of the map view, closed 2026-10-24), **M2**
 (the map moving, closed 2026-10-28), **M3** (the adventure screen, closed 2026-10-31) and **M4**
@@ -40,45 +41,36 @@ test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after th
 (2026-12-04) into T12, the fifth (2026-12-05) into T13. **M5 closed** 2026-12-05 at T8 (the epic's M5
 and its review list in `E24-archive.md`; T8's entry in `QUEUE-ARCHIVE.md`). **M6 and M7 ran beside
 this lane** from 2026-12-04 (the user), on two sub-lanes (the epic's "The parallel plan"), **both closed** 2026-12-23
-(their rest below; their queues' archives in `QUEUE-ARCHIVE.md`); this queue keeps
-M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
-at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
-the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c cut in four by the user at its start (2026-12-10; below): T5b2c1 and T5b2c2 (kept whole by the user) done 2026-12-10, T5b2c3 cut in three by the user at its start (2026-12-10; below): T5b2c3a done 2026-12-10, T5b2c3b and T5b2c3c (each kept whole by the user) done 2026-12-11: T5b2c3 done; T5b2c4 cut in two by the user at its start (2026-12-14): T5b2c4a done 2026-12-14, T5b2c4b (kept whole by the user) done 2026-12-14: T5b done (its entry in `QUEUE-ARCHIVE.md`); T5c cut in three by the user at its start (2026-12-14; below): T5c1 done 2026-12-14, T5c2 (kept whole by the user) done 2026-12-15, the agent's addition T5c's check done 2026-12-15, T5c3 (kept whole by the user) done 2026-12-15: **T5 done** (its entry in `QUEUE-ARCHIVE.md`); T6 (battles over the wire) cut in three by the user at its start (2026-12-15; below): T6a done 2026-12-15, T6b cut in three by the user at its start (2026-12-15; below): T6b1 done 2026-12-15, T6b2 done 2026-12-15, T6b3 done 2026-12-16: **T6b done**; T6c (kept whole by the user) done 2026-12-17: **T6 done** (its entry in `QUEUE-ARCHIVE.md`). Its inbox is the lane's one inbox.
-
-### E24 M8 T10 — the review list's known differences made the original's (**done** 2026-12-23)
-
-Its 19 items built the night of 2026-12-22 (the entry in `QUEUE-ARCHIVE.md`; design-m8 §8.55 to §8.60, the log's
-"M8 T10" entries), and the user's answers of 2026-12-23 after it (the task bar's flash, no shield in a server's game, an
-ally's town screen from afar). Left of it, each a stub: a town's own window open as a view opens (`MCL-STUB-93`) and the hero in
-an ally's garrison (`-86`). Never compared: the audit's
-table (d) for M8; the kit `m8-net` settles most.
-
-### E24 M8 T11 — the others' turns shown at the start of one's own (**done** 2026-12-24)
-
-The user's design (MCL-Q336), built the night of 2026-12-23 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.64);
-amended 2026-12-28 (MCL-Q193: attacked while waiting, the walks missed so far come before the battle).
-
-### E24 M8 T9 — the closure (left: the user's part)
-
-T7 and T8 are done (2026-12-22; their entries in `QUEUE-ARCHIVE.md`), and of T9 the review by seven
-reviewers and its fixes (design-m8 §8.51). Left, in this order:
-
-- **The user reads M8's review list** (the epic's "Review lists": 44 items, ten marked) and answers the
-  questions it names; what changes is cut with the user.
-- **The hand tests** on the user's PC: the kit `m8a` (two windows on a local server from the main
-  menu, the milestone's exit) **played to its end 2026-12-22** (the log), a second look at its fixes left; and `m8-net` (two originals: 31 shots, against which T7c's to T7e's
-  screens are then compared).
-- **R4-4** (what is open as the viewer's own time runs out) with the sub-lane sub1's `f8b1e8bba` (the
-  inbox); its look in the hand test after that merge.
-- **M8 archived** (`E24-archive.md`) with its review list, the README's E24 row (a `shared/` pull request).
+(their queues' archives in `QUEUE-ARCHIVE.md`); M5's follow-ups done 2026-12-05 (MCL-Q97 (b), the user's addition, too). **M8** refined with the user at T0 (2026-12-05), **closed** 2026-12-30
+(the epic's M8 section and `E24-archive.md`; its tasks' record moved to `QUEUE-ARCHIVE.md`, "M8's closure"). Its inbox is the lane's one inbox.
 
 ### E24's last task — the sub-lane `map-client-sub1`'s
 
 What is open of E24 and no milestone holds, M7's rest with it, is one list in the epic ("The last task", L1 to L12), a new session's of
-that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 leaves without a holder at its closure goes there.
+that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 leaves is its L13 (2026-12-30).
 
 ## Inbox
+
+- 2026-12-29 (the client lane, E29 M2 T2, `client/e29-m2-t2`; **four differences from the original, found, not read in its code; nothing
+  changed in your crates; best taken by `map-client-sub1` while the last task runs**). The HD recipes (`clients/capture/shell/hd.toml`, its map `shell/maps/hd.toml`) were played on the
+  original (GOG, 800 × 600) and by the shell's replay into play, `master` before and after your #1881 alike. **The same to
+  the pixel:** the map, the visit's box, the hero screen, the system options, the town, the Thieves' Guild, the Kingdom Overview and
+  the puzzle map. **Not:**
+  1. **Two heroes side by side:** the selected Knight on (20, 24) and Red's Ranger east of him on (21, 24), both facing right: the original
+     draws the Knight's horse over the Ranger's, ours the Ranger over the Knight (777 pixels in 285, 238 to 328, 296; from the start of the game,
+     with and without the path shown). Perhaps the lifted hero's order among the others (`scene.rs`, pass 5 and the slots).
+  2. **The way into a battle against a monster:** at 50 ms a look the original goes dark, then fades the battle in (6 400 and 6 450 ms of the
+     recipe), whole at 6 500. Ours is black at 6 350 and 6 400 and whole at 6 450: no fade in, and every animation of the battle
+     100 to 150 ms early. Your recorded sequences have the fade (MCL-Q49), so it is play's, or the replay's window. Not `MCL-STUB-187`.
+  3. **The cursor in a window opened by a key or a walk** (the spell book by C, the exchange screen by the second click), the mouse still: another
+     arrow than the original's (38 pixels at 701, 561).
+  4. **The view of the world by V** after a visit: ours leaves the last hint ("Redwood Observatory") in the hint line, the original's is empty.
+  To see them: `run` on a copy of `hd-map`, `hd-meeting` and `hd-battle` without `exe`, at 800 × 600 (the runbook, "HD"), then `drawn`.
+- 2026-12-29 (the client lane, E29 M1, CLT-Q200, the user): **E29 is split by screen; yours are the adventure screen and what opens from
+  it** (`docs/epics/E29-hd-mod.md`, decision 9; M2's T5 and T6: the grown adventure screen, the windows over the map; `E29-hd.md` §3 has
+  every place). They start after E24's last task and the client lane's T1 to T3 (the size a value, the frame, the darkened map). The
+  harness has HD at 1024 × 768, 1180 × 664, 1920 × 1080 and 800 × 600 (T2, 2026-12-29; `clients/capture/README.md`, "HD"), and `E29-hd.md` §3.1 lists
+  what HD draws otherwise at any size: T5's bars and minimap, T6's town and guild. M3's extras of your screens: `E29-hd.md` §2.2.
 
 - 2026-12-29 (the hota lane; **released by the user**, E34 decision 13, HTA-Q5; **batch MC, wave 2: after C1 and A1.2, best when E24 has closed**): HotA on the map and its three
   town screens, MC1 to MC4 of `docs/epics/E34-hota.md`, one checkpoint at its end. Known already: the ambient sounds by
@@ -122,47 +114,14 @@ that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 lea
   `NotAdjacent`; run here, it needs the map alone). The window files whose clicks fight a battle on the map were not run:
   `judgement-day`, `battle.online`, `defend.online`, `duel.online`, `levelup.online`, `rejoin.online` and those
   with Auto Combat or a hidden battle where they pin a count or a hash.
-- 2026-12-23 (`map-client-sub1`, E24 M6's hand kit `m6b`, `map-client/e24-waiting-view-fix`; **M8's code, mended here;
-  one open question of yours**): another player's walker stayed lifted after its walk in a server's view, so it was drawn
-  over the viewer's own hero chosen in the list and vanished at a click on the minimap. It goes back on its tile at its
-  walk's end and at each move of the view (`Loop::rested`, `Loop::put_back`; design-m8 §8.24). Mended here because the kit
-  shows it. **The two meet in `timeline.rs`** with `map-client/e24-m8-look2-walk` (a walk's points and fog step by step):
-  few lines, each at a place that branch leaves alone (tried with `git merge-tree`: no conflict more by them); the one to
-  look at by hand is `Loop::ai_on`'s two calls of `rested`. **MCL-Q336** is new and answered the same day: the task "E24
-  M8 T11" above.
-- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`; **for M8's T10: a known difference to build, and
-  texts of yours to correct**; read, not recorded): **a network game's transfer has two windows, and design-m8 §8.40,
-  §8.48 and §8.52 and `MCL-STUB-54` have them swapped.** The caller chooses (`network_game_send` 0x4CAFD0's third argument,
-  tested at 0x4CB398; `network_game_receive` 0x4CBD40's fourth, at 0x4CBEA6):
-  - *kind 0, at a game's start* (`new_game_start` 0x58C81A to 0x58C825), a load (`scenario_load_begin` 0x58C540) and a
-    guest's join (`network_game_join` 0x589B64): **a dialog in the middle of the loading screen**, at (320, 220), its
-    frame 192 x 192 (`network_text_dialog_build` 0x490820 with 160 x 160 from 0x557790, rounded up to 64 by
-    `dialog_frame_build` 0x48FF00), the `ProgressBar` clip (63, 160 x 160) in it at (335, 235), its frame the share x 20,
-    and over the clip GENRLTXT 99 (sending) or 100 (receiving) and the percentage on a second line (`medium_font`,
-    colour 1, centred; `progress_step` 0x5574B0). **Ours shows none: missing.**
-  - *kind 1, at the turns' changes* (`next_player_turn` 0x4C7654, `next_player_turn_network` 0x4F4E32, `network_message`
-    0x405EA6): the clip in a window of its size in the corner at (622, 403), over the adventure screen.
-  So the user's call stands and is the original's: the corner window belongs to the adventure screen, none of it over
-  the loading screen. The drawing taken out (7331645297) has the clip and the texts; its place and frame are wrong. The
-  kit `m8-net`'s shots `net-17` to `net-19` would show the dialog. `map.toml` is corrected.
-
-- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`, docs only; **for M8, before the user is asked to
-  run the kit `m8-net`**): try its 31 shots with an agent first. Wine 9.0 opens no DirectPlay session (design-m8 §8.40),
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`, docs only; *kept as a way, not a task: M8 closed 2026-12-30 without
+  the kit `m8-net`, the user's agreement*; **before anybody is asked to run it**): try its 31 shots with an agent first. Wine 9.0 opens no DirectPlay session (design-m8 §8.40),
   but Ubuntu's own archive, which the sandbox reaches, holds `wine32` 10.0, 11.0 and 12.0~rc2
   (`https://archive.ubuntu.com/ubuntu/pool/universe/w/wine/`), and since 9.21 Wine's `dplayx` and `dpwsockx` create
   players, send and receive (its release notes). Not tried: its packages may want a newer C library than 24.04's, so
   unpack it into a folder of its own (a small root of that release if it must be), with a prefix of its own, never over
   the installed Wine 9.0, on which every recording rests. Two copies of the game, 127.0.0.1, as the kit does. What it
   cannot show stays the kit's.
-- 2026-12-22 (E22's session, from `master`'s red client check at 89ef0a8b8; **a rare stall of a test, for you**):
-  `two_seats_set_a_game_up_by_flags_and_play_it_a_drop_re_joined` ends with "nothing from the server in 60s" in 6 of
-  136 runs, twelve at once on four cores (2.5 s alone). Read from the report of one: `headless.rs`' `hosts` sends
-  `give_colours` from a view without the guest, who has joined on the server meanwhile; `h3_protocol::setup`'s
-  `colours` takes the outdated list whole, the guest's slot has no colour, and the host waits for `begin_when` coloured
-  slots for ever. Not of #1788. Proposed: `hosts` gives a held slot without a colour a free one. The window's flags
-  send the same request (`network/setup.rs`), so a host who presses one as a guest comes may take their colour too, but
-  sees it and can give it back (by reading, not tried). The red check itself was another race, a test's that counted on
-  a slow answer, fixed by 6cad3bea8.
 - 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
   consent, E12 decisions 88 and 89; **changed in your paths, for your review; nothing to do**):
   a map garrison's exchange without the garrison's object index (protocol v155):
@@ -190,12 +149,6 @@ that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 lea
   M4: a whole game's seat re-taken by account. (2) E32 M1 T1 moves `Graphics` from
   `h3-map-client/src/dialogs.rs` to `h3-ui` (`cross-lane`, no change in behaviour). Yours once E24
   closes: E32 M2 (the map's shadows, the unexplored edge); M3 (the 24-bit frame) is both lanes'.
-- 2026-12-15 (the adventure lane, E12 T30; **a flaky test, for you to look at**): `master`'s
-  Clients run on 96bbdbe (#1700's merge, no client change) failed in `clients/scripts/check.sh` at
-  `h3-map-client`'s `play::tests::a_server_s_turn_run_out_in_its_battle_has_the_server_play_it_out`
-  (`play.rs:3002`, `assertion failed: !viewed.returned(62_000).unwrap()`); the next run, on 2dc8704,
-  passed. A timing race in the test, it seems (job 152954174531's log).
-
 - 2026-12-15 (the adventure lane, E12 T28b, `adventure/e12-t28b`, `cross-lane` server; **for
   you to act on when you show it**): Visions and Disguise are cast on the map since this change
   (`GameEvent::SpellCast` as every cast; ADV-INF-004): the original shows **GENRLTXT 66** to a

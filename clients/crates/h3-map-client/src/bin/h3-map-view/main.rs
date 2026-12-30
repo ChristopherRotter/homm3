@@ -5,9 +5,9 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    altar, army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, play,
-    records, recruit, render, sequences, situation, split, start_gain, tavern, thieves_window,
-    town, town_frames, town_window, university, window, world,
+    altar, army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, overview,
+    play, quest_log, records, recruit, render, screens, sequences, situation, split, start_gain,
+    tavern, thieves_window, town, town_frames, town_window, university, window, world,
 };
 
 const USAGE: &str = "\
@@ -59,8 +59,7 @@ commands:
           start is refused): its start's live part (the map's view, the panels, the mouse-over),
           built on the map's own objects, applied over --live's; the record's rules are read
           from --packs (default the repository's packs/). Keys the start does not write stay
-          --live's, and so does a random artifact's picture (the start's is its random
-          template's, MCL-STUB-1). --check (it needs --record and --live) draws nothing and
+          --live's. --check (it needs --record and --live) draws nothing and
           compares the record's start with --live's capture: the viewer, the explored tiles,
           the objects in sight, the heroes and boats on explored tiles, the panels, what
           choosing each hero and town shows (when the capture chose them) and the mouse-over
@@ -147,6 +146,14 @@ commands:
           icon:<i>, background, box, or <x>,<y>), key:<enter|escape>; the engine's four skills
           first. Open: alone on a black screen, the original's profile, its boxes, page and
           status line printed; closed: the hero's skills and the treasury.
+  quest-log <situation.toml> --out <png> [--input <input>]... [--install <dir>] [--map <dir>]
+          [--packs <dir>]
+          draws the quest log (E24 L9) of Red's view after its heroes visited, in the engine, the
+          quest objects the situation's visits name, after the inputs in their order:
+          hover:<spot>, click:<spot>, press:<spot>, rpress:<spot>, release, rrelease (a spot ok,
+          row:<0 to 15>, or <x>,<y>), key:<enter|escape|q>; each quest's anchor, variant and seer
+          first. Open: alone on a black screen, the original's profile, its box and the first quest
+          shown printed; closed: `answer closed`.
   altar <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
           [--input <input>]... [--level-up <facts>]... [--shown <group>,<frame>] [--before-sod]
           [--install <dir>] [--map <dir>] [--packs <dir>]
@@ -165,6 +172,16 @@ commands:
           (3) or View Air (5) at a mastery or the plain view, after the inputs in their order:
           move:<x>,<y>, press:<x>,<y>, click:<x>,<y>, release, key:<scan code>, keydown:<scan
           code>. Prints each drawing's part of the map, `puzzle` and `closed`.
+  options <map.h3m> --view <x>,<y>[,<z>] [render's options] [--dig] [--replay]
+          [--hovered <id>] [--input <input>]...
+  puzzle <map.h3m> --view <x>,<y>[,<z>] [render's options] [--script <file>] [--player <n>]
+          [--step <0-8>] [--mark <i>,<j>] [--input <input>]...
+          draw the Adventure Options window or the puzzle map (E24 L8) over the still `render`
+          draws, after the inputs in their order: move:<x>,<y>, press:<x>,<y>, click:<x>,<y>,
+          right:<x>,<y>, release, rightup, key:<scan code>, keydown:<scan code>. The puzzle is
+          the engine's, of player <n> after the script's lines (`play --script`'s), at a step of
+          its dissolve, the original's mark at a place of the view. Prints the item entered, what
+          a button chose, `closed`, the puzzle's counts.
   market <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
           [--input <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the map's market window (E24 M6 T6d1) the engine opens when Red's hero <k>
@@ -185,6 +202,14 @@ commands:
           key:<enter|escape|1-7|a>; a creature's dialog's picture at --type-shown. Open: alone on
           a black screen, the original's profile, its boxes, rows' states and status line
           printed; closed: the hero's army and the treasury.
+  overview <situation.toml> --out <dir> [--input <input>]... [--shown <shot>:<g>,<f>[;<g>,<f>]]...
+          [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the Kingdom Overview (E24 L10) of Red's game of the situation's map begun with the
+          repository's packs, the heroes it puts into garrisons brought in, after the inputs in
+          their order: hover:<spot>, click:<spot>, press:<spot>, rpress:<spot>, release, rrelease
+          (a spot #<item's id> or <x>,<y>), key:<name>, reopen (once closed), shot:<name>: the
+          whole screen into <dir>/<name>.png, a creature's picture at --shown, its report, page, top
+          rows and status line printed; closed: where to.
   start <situation.toml> --out <png> [--held] [--answer <yes|no>] [--install <dir>] [--map <dir>]
         [--packs <dir>]
           draws the question of the combination a new game's artifact bonus completes on Red's hero
@@ -480,6 +505,13 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some((command, rest)) if command == "overview" => match overview::Options::parse(rest) {
+            Ok(options) => overview::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
         Some((command, rest)) if command == "start" => match start_gain::Options::parse(rest) {
             Ok(options) => start_gain::run(&options),
             Err(message) => {
@@ -487,6 +519,15 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some((command, rest)) if command == "options" || command == "puzzle" => {
+            match screens::Options::parse(command, rest) {
+                Ok(options) => screens::run(&options),
+                Err(message) => {
+                    eprintln!("{message}");
+                    ExitCode::from(2)
+                }
+            }
+        }
         Some((command, rest)) if command == "world" => match world::Options::parse(rest) {
             Ok(options) => world::run(&options),
             Err(message) => {
@@ -503,6 +544,13 @@ fn main() -> ExitCode {
                 }
             }
         }
+        Some((command, rest)) if command == "quest-log" => match quest_log::Options::parse(rest) {
+            Ok(options) => quest_log::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
         Some((command, rest)) if command == "split" => match split::Options::parse(rest) {
             Ok(options) => split::run(&options),
             Err(message) => {

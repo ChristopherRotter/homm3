@@ -531,15 +531,17 @@ mod tests {
         // the map viewer's hero screen's status texts (HEROSCRN.TXT); E24 M7 T4c1 the hall's
         // (HALLINFO.TXT) and the dwellings' names and descriptions (DWELLING.TXT); T5c1 the fort's
         // window's hovers (CASTINFO.TXT); T6a3 the Blacksmith's cost label (JKTEXT.TXT); E24 M6 T6c1b
-        // the tavern dialog's status texts (TVRNINFO.TXT).
+        // the tavern dialog's status texts (TVRNINFO.TXT); E24 L10 the Kingdom Overview's
+        // (OVERVIEW.TXT).
         assert!(keys.keys.contains_key("stats.attack"));
         assert!(keys.keys.contains_key("creature-ability.base:marksman"));
         assert!(keys.keys.contains_key("stats.hint.ok"));
         let tables = [
             "ADVEVENT", "ARRAYTXT", "ARTRAITS", "BLDGNEUT", "BLDGSPEC", "CASTINFO", "CREDITS",
             "CRTRAITS", "DWELLING", "EXE", "GENRLTXT", "HALLINFO", "HCTRAITS", "HELP", "HEROSCRN",
-            "HEROSPEC", "HOTRAITS", "JKTEXT", "LCDESC", "MINENAME", "PRISKILL", "SEERHUT",
-            "SKILLLEV", "SPTRAITS", "TCOMMAND", "TURNDUR", "TVRNINFO", "VCDESC", "WALLS",
+            "HEROSPEC", "HOTRAITS", "JKTEXT", "LCDESC", "MINENAME", "OVERVIEW", "PRISKILL",
+            "SEERHUT", "SKILLLEV", "SPTRAITS", "TCOMMAND", "TURNDUR", "TVRNINFO", "VCDESC",
+            "WALLS",
         ];
         assert_eq!(names, BTreeSet::from(tables));
     }
@@ -559,12 +561,16 @@ mod tests {
                 "shell.multiplayer.reason.account",
                 "shell.multiplayer.reason.closed",
                 "shell.multiplayer.reason.full",
+                "shell.multiplayer.reason.games",
                 "shell.multiplayer.reason.gone",
+                "shell.multiplayer.reason.hosts",
                 "shell.multiplayer.reason.name",
                 "shell.multiplayer.reason.other",
                 "shell.multiplayer.reason.saves",
                 "shell.multiplayer.reason.seat",
                 "shell.multiplayer.reason.stopped",
+                "shell.multiplayer.running",
+                "shell.multiplayer.server",
                 "shell.scenario.network.save-gone",
                 "shell.scenario.network.save-unreadable",
                 "shell.scenario.network.server",

@@ -173,6 +173,10 @@
 //!   player's seat says it holds is told to the trade's other player (`TradeHeld`), whenever the
 //!   host asks for it ([`GameSession::tell_held`]): unnumbered and unrecorded, nothing of the
 //!   game's.
+//! - **A walk in progress** (E24's last task, L7, v171; [`walking`]'s own text): a seat's `Walk` is
+//!   stepped on the session's clock at the pace it names, each step told to who sees it as it is
+//!   taken, until its last or its owner's `Stop`; a viewer that sees nothing of a step is sent
+//!   nothing.
 //! - **Auto Combat and the hidden battle** (E24 M8 T6c; [`auto`]'s own text). A seat's `GameAuto`
 //!   has the host's computer decide its battle side as of a human's side ([`Bot::human`]), played
 //!   as the seat's numbered command or asking Auto Combat's question (`GameAsked`), which
@@ -182,7 +186,7 @@
 //!   open question answered as its Cancel (MCL-Q110 (a)).
 //! - **Saves** (E24 M8, v168; [`saving`]'s own text). A seat's `SaveGame` is its host's to make
 //!   (`h3-server`: a mark in the game's journal); the session says whether the seat may
-//!   ([`GameSession::may_save`]).
+//!   ([`GameSession::may_save`]) and tells every seat that a named one was made (`GameSavedBy`).
 //! - **Not here:** a battle's `Pause`, `ProposePause` and `AnswerPause` (v168; no whole game is
 //!   ranked), ignored; its `Query` too (a whole game's is `GameQuery::Battle`).
 //!
@@ -208,7 +212,7 @@
 //! a spectator's (T22a).
 
 use alloc::boxed::Box;
-use alloc::collections::{BTreeMap, VecDeque};
+use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec;
@@ -238,14 +242,15 @@ mod pictures;
 mod presence;
 mod saving;
 mod texts;
+mod walking;
 
 use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
 use crate::map;
 use crate::wire::game::{
-    AdventureEvent, BegunScreen, Decision, FactsTold, GameAnswer, GameClock, GameCommand,
-    GameEvent, GameManifest, GameObservation, GameQuery, GameRecordHeader, GameReject, HeroFacts,
-    QuestLogEntry, facts_changed,
+    AdventureCommand, AdventureEvent, BegunScreen, Decision, FactsTold, GameAnswer, GameClock,
+    GameCommand, GameEvent, GameManifest, GameObservation, GameQuery, GameRecordHeader, GameReject,
+    HeroFacts, QuestLogEntry, facts_changed,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Observation, Phase, Refusal, ServerMessage};
 pub use bounds::CommandBounds;
@@ -253,6 +258,7 @@ pub use clock::{Allowance, Began, Clock, ELAPSED_EVERY_MS};
 use pictures::Painter;
 pub use pictures::{MapPictures, PicturesError};
 pub use texts::{MESSAGE_TEXT_BYTES, MapTexts, ObjectText, TEXT_BYTES, TextKind, cut_text};
+pub use walking::{STEP_MS, STEP_MS_LEAST, STEP_MS_MOST};
 
 /// A frame for a player: the host delivers it to the player's client.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -429,6 +435,29 @@ struct Told<'r> {
     rules: &'r GameRuleset,
     events: Vec<h3_game::GameEvent>,
     ended: Vec<(PlayerId, BattleKey, Observation)>,
+    /// The player whose walk's next step the host took (L7): one that sees nothing of it is told
+    /// nothing.
+    walker: Option<PlayerId>,
+}
+
+impl<'r> Told<'r> {
+    /// Nothing told yet of `command`.
+    const fn of(rules: &'r GameRuleset, command: &h3_game::GameCommand) -> Self {
+        Self {
+            rules,
+            events: Vec::new(),
+            ended: Vec::new(),
+            walker: stepped(command),
+        }
+    }
+}
+
+/// The player whose walk's next step `command` is, the host's (GAM-SYS-004).
+const fn stepped(command: &h3_game::GameCommand) -> Option<PlayerId> {
+    match command {
+        h3_game::GameCommand::System(SystemCommand::Step { player }) => Some(*player),
+        _ => None,
+    }
 }
 
 impl Sink for Told<'_> {
@@ -482,8 +511,15 @@ struct Viewer {
     /// Its quest log as it was last told it, by its snapshot or a `GameQuests` (E12 T17, v136;
     /// ADV-QST-011): the log [`map::game::quests`] compares with after a command.
     quests: Vec<QuestLogEntry>,
+    /// Nobody watches it ([`GameSession::unwatched`], E24 L2): told and recorded nothing.
+    unwatched: bool,
     /// What its connection was told of the other seats' (E24 M8 T8b).
     presence: presence::Presence,
+    /// Its heroes' ways as it asked for them, by hero, at its last message's number then (E24 M8,
+    /// v172; [`GameSession::ask`]).
+    ways: (u32, BTreeMap<u16, GameAnswer>),
+    /// Who saved the game under a name and it was not told yet (E24 M8, v172; [`saving`]).
+    saved: BTreeSet<PlayerId>,
     /// What it holds on its cursor in its open trade, and what it was told the other holds (E24 M6
     /// T9).
     holds: held::Holds,
@@ -497,6 +533,9 @@ impl Viewer {
         message: impl FnOnce(u32) -> ServerMessage,
         out: &mut Vec<GameOutbound>,
     ) {
+        if self.unwatched {
+            return;
+        }
         self.n = self.n.saturating_add(1);
         let message = message(self.n);
         let snapshot = matches!(message, ServerMessage::GameSnapshot { .. });
@@ -743,6 +782,8 @@ pub struct GameSession<'r> {
     variant: Variant,
     /// The game's timers (E16 M5 T16).
     clock: clock::Timers,
+    /// The walks in progress of a game of connections, on its clock (E24's last task, L7).
+    walks: walking::Walks,
     /// The players' commands counted against the host's bounds (E16 M5 T18), and the system's in
     /// a battle (T20).
     counts: bounds::Counts,
@@ -883,6 +924,20 @@ impl<'r> GameSession<'r> {
         }
         self.painter = Some(Painter::new(pictures, &self.state)?);
         Ok(self)
+    }
+
+    /// The session with `players` told nothing (E24 L2: an in-process host's computer colours,
+    /// which it plays on the state itself): no frame of theirs is made, nor their record kept, so
+    /// that a command costs what its watched viewers are told. Given before the session tells
+    /// anything, as [`Self::pictured`]; a player the game does not have is none.
+    #[must_use]
+    pub fn unwatched(mut self, players: &[PlayerId]) -> Self {
+        for player in players {
+            if let Some(viewer) = self.viewers.get_mut(player.index()) {
+                viewer.unwatched = true;
+            }
+        }
+        self
     }
 
     /// Hosts the game of `setup` as [`GameSession::start`] builds it, for connections (E16 M5
@@ -1162,7 +1217,10 @@ impl<'r> GameSession<'r> {
             facts: (FactsInputs::default(), Vec::new()),
             met: None,
             quests: Vec::new(),
+            unwatched: false,
             presence: presence::Presence::default(),
+            ways: (0, BTreeMap::new()),
+            saved: BTreeSet::new(),
             holds: held::Holds::default(),
         };
         let mut clock = clock::Timers::new(options.clock, state.players());
@@ -1179,6 +1237,7 @@ impl<'r> GameSession<'r> {
             viewers: vec![viewer; state.players()],
             minds: (0..state.players()).map(|_| mind()).collect(),
             autos: vec![None; state.players()],
+            walks: walking::Walks::new(state.players()),
             left: None,
             variant: Variant::Faithful,
             state,
@@ -1865,15 +1924,31 @@ impl<'r> GameSession<'r> {
 
     /// `GameQuery` (E16 M5 T11): the server's answer for the seat's player ([`Self::query`]),
     /// `GameAnswer` with the number of its last message (the answer takes none and is not
-    /// recorded, as `Record`), or its rejection, told as a command's.
+    /// recorded, as `Record`), or its rejection, told as a command's. A hero's ways, the one answer
+    /// that searches the whole map, are kept until the seat's next message (every command makes one),
+    /// so that a seat that asks again and again costs one search a hero and command.
     fn ask(&mut self, conn: ConnId, seq: u32, query: GameQuery, out: &mut Vec<Outbound>) {
         let Some(player) = self.seat_of(conn) else {
             return out.push(game_unseated(conn, seq));
         };
-        match self.query(player, query) {
+        // Every seat's player is a viewer of the game.
+        let n = self.viewers[player.index()].n;
+        let of = match query {
+            GameQuery::Ways { hero } => Some(hero),
+            _ => None,
+        };
+        let (at, ways) = &mut self.viewers[player.index()].ways;
+        if *at != n {
+            ways.clear();
+            *at = n;
+        }
+        let kept = of.and_then(|hero| ways.get(&hero)).cloned();
+        match kept.map_or_else(|| self.query(player, query), Ok) {
             Ok(answer) => {
-                // Every seat's player is a viewer of the game.
-                let n = self.viewers[player.index()].n;
+                if let (Some(hero), GameAnswer::Ways { ways: Some(_), .. }) = (of, &answer) {
+                    let (_, ways) = &mut self.viewers[player.index()].ways;
+                    ways.insert(hero, answer.clone());
+                }
                 out.push(reply(conn, &ServerMessage::GameAnswer { n, seq, answer }));
             }
             Err(code) => {
@@ -1909,7 +1984,12 @@ impl<'r> GameSession<'r> {
         ) = (&mut answer, &self.painter)
             && let Some(origin) = h3_game::puzzle_origin(&self.state, self.rules)
         {
-            puzzle.pictures = painter.puzzle(puzzle, origin);
+            let opened = h3_game::puzzle_opened(
+                self.rules,
+                h3_content::FactionId::from_raw(puzzle.faction),
+                puzzle.pieces.0,
+            );
+            puzzle.pictures = painter.puzzle(puzzle, origin, &opened);
         }
         // rule: GAM-RUM-002
         if let (
@@ -2126,8 +2206,11 @@ impl<'r> GameSession<'r> {
     /// 4. A hidden battle's human side to act without an open question, in a game with a
     ///    computer (E24 M8 T6c, GAM-BAT-017; [`Self::hidden`]): the computer's command as the
     ///    player's, or its question told (no command; the battle waits for the answer).
-    /// 5. A player whose turn ran out and who fights no battle: its first open decision's
-    ///    default answer, or its turn's end when it has none.
+    /// 5. A player whose turn ran out and who fights no battle: its walk in progress walked out
+    ///    (its next step at once, no pace waited for: the original ends the turn once the hero
+    ///    stands, L7's review, R-l7-4), else its first open decision's default answer, or its
+    ///    turn's end when it has none. A handed-over colour's walk is stopped.
+    /// 6. A walk in progress whose pace ran: its next step (E24's last task, L7, [`walking`]).
     ///
     /// In steps 1 and 5 a handed-over colour (`computer_plays`) is the host's computer player's
     /// first (E31 T5d1), whatever its timers: its command as the colour's player's, then the
@@ -2233,12 +2316,19 @@ impl<'r> GameSession<'r> {
             self.clock.turn_out(state, *player)
                 || (self.computer_plays(*player) && state.is_acting(*player))
         });
-        let player = out.find(|player| state.battle(*player).is_none())?;
-        let step = system(if state.has_decision(player) {
-            SystemCommand::Answer { player }
-        } else {
-            SystemCommand::EndTurn { player }
-        });
+        let Some(player) = out.find(|player| state.battle(*player).is_none()) else {
+            let player = self.walks.due()?;
+            return Some(vec![system(SystemCommand::Step { player })]);
+        };
+        let step = system(
+            if state.walk(player).is_some() && !self.computer_plays(player) {
+                SystemCommand::Step { player }
+            } else if state.has_decision(player) {
+                SystemCommand::Answer { player }
+            } else {
+                SystemCommand::EndTurn { player }
+            },
+        );
         // A handed-over colour's turn is its computer's first (E31 T5d1).
         let chosen = self.computer_plays(player).then(|| self.choose(player));
         let chosen = chosen.flatten();
@@ -2268,11 +2358,7 @@ impl<'r> GameSession<'r> {
         (actor, command): (Actor, h3_game::GameCommand),
         out: &mut Vec<GameOutbound>,
     ) -> bool {
-        let mut told = Told {
-            rules: self.rules,
-            events: Vec::new(),
-            ended: Vec::new(),
-        };
+        let mut told = Told::of(self.rules, &command);
         let applied = self.execute(Origin::Host(actor), command, &mut told);
         applied.map(|()| self.tell(told, out)).is_ok()
     }
@@ -2369,8 +2455,12 @@ impl<'r> GameSession<'r> {
                 break;
             };
             let step = end.min(target - at);
+            // A walk's time alone is no entry ([`walking`]).
+            let timed = self.timers_end().is_some();
             self.advance(step);
-            self.clock.pending = self.clock.pending.saturating_add(step);
+            if timed {
+                self.clock.pending = self.clock.pending.saturating_add(step);
+            }
             at += step;
             self.clock.at = Some(at);
             if step == end {
@@ -2424,9 +2514,16 @@ impl<'r> GameSession<'r> {
         }
     }
 
+    /// The time to the next end of a running timer or of a seat's grace, or to a walk's next step
+    /// (E24's last task, L7), while the game runs; none if nothing runs.
+    fn next_end(&self) -> Option<u64> {
+        let ends = self.timers_end().into_iter();
+        ends.chain(self.walks.next_end()).min()
+    }
+
     /// The time to the next end of a running timer or of a seat's grace (E16 M7 T3), while the
     /// game runs; none if nothing runs.
-    fn next_end(&self) -> Option<u64> {
+    fn timers_end(&self) -> Option<u64> {
         let grace = self.grace.unwrap_or_default();
         let seats = self.away().map(|player| self.taken()[player.index()].away);
         let graces = seats.filter_map(|away| grace.checked_sub(away).filter(|left| *left > 0));
@@ -2441,6 +2538,7 @@ impl<'r> GameSession<'r> {
     fn advance(&mut self, ms: u64) {
         let away: Vec<PlayerId> = self.away().collect();
         self.clock.advance(ms, &self.state);
+        self.walks.advance(ms);
         for player in away {
             let seat = &mut self.taken_mut()[player.index()];
             seat.away = seat.away.saturating_add(ms);
@@ -2563,6 +2661,17 @@ impl<'r> GameSession<'r> {
         if !self.live() {
             return Err(GameReject::NotStarted {});
         }
+        // How long the seat's client shows a step of its walk (E24's last task, L7).
+        if let (
+            Origin::Seat(player, _),
+            GameCommand::Adventure {
+                command: AdventureCommand::Walk { step_ms, .. },
+            },
+        ) = (origin, &command)
+            && self.state.walk(player).is_none()
+        {
+            self.walks.pace(player, *step_ms);
+        }
         let command = map::game::command_to_engine(command)?;
         self.apply_engine(origin, command)
     }
@@ -2581,11 +2690,7 @@ impl<'r> GameSession<'r> {
             return Err(code);
         }
         let echo = map::game::command(&command);
-        let mut told = Told {
-            rules: self.rules,
-            events: Vec::new(),
-            ended: Vec::new(),
-        };
+        let mut told = Told::of(self.rules, &command);
         self.execute(origin, command, &mut told)
             .map_err(map::game::reject)?;
         Ok((echo, told))
@@ -2633,6 +2738,10 @@ impl<'r> GameSession<'r> {
         };
         self.clock.sync(&self.state, by, (commanded, setting));
         self.counts.sync(&self.state, counted);
+        // The in-process host takes its walks' steps itself (L7).
+        if matches!(self.seats, Seats::Taken(_)) {
+            self.walks.sync(&self.state, stepped(&command));
+        }
         self.sync_autos();
         self.left = match &command {
             h3_game::GameCommand::System(SystemCommand::HandOver { player }) => {
@@ -2666,10 +2775,18 @@ impl<'r> GameSession<'r> {
     /// changed (E24 M8 T3c to T3e1), its quest log when it is not what it was last told (E12 T17)
     /// and a battle's snapshot when one opens for it; then each player that may act its turn.
     fn tell(&mut self, told: Told<'_>, out: &mut Vec<GameOutbound>) {
-        let Told { events, ended, .. } = told;
+        let Told {
+            events,
+            ended,
+            walker,
+            ..
+        } = told;
         // A seat away at its player's end has not heard it (E24 M8 T8b).
         self.miss(&events);
-        for (player, viewer) in players().zip(&mut self.viewers) {
+        for (player, viewer) in players()
+            .zip(&mut self.viewers)
+            .filter(|(_, viewer)| !viewer.unwatched)
+        {
             let engine_viewer = EngineViewer::Player(player);
             let events = told_events(
                 (&self.state, self.rules, self.painter.as_ref()),
@@ -2686,7 +2803,12 @@ impl<'r> GameSession<'r> {
             let held = viewer.battle.filter(|held| {
                 !(ended.iter()).any(|(owner, key, _)| *owner == player && key == held)
             });
-            viewer.post(player, |n| ServerMessage::GameEvents { n, events }, out);
+            // Nothing seen of a walk's step the host took: nothing told, not even that there was one
+            // (E24's last task, L7).
+            let unseen = events.is_empty() && walker.is_some_and(|walker| walker != player);
+            if !unseen {
+                viewer.post(player, |n| ServerMessage::GameEvents { n, events }, out);
+            }
             // Not where the same events started another since, whose own snapshot opens it; the
             // battle they started and ended (over before its first command: a siege's towers on a
             // lone weak stack) has no other (E24 M8 T8a).
@@ -2788,7 +2910,9 @@ impl<'r> GameSession<'r> {
     /// Each player that may act gets its turn.
     fn turns(&mut self, out: &mut Vec<GameOutbound>) {
         for player in players().take(self.viewers.len()) {
-            self.turn(player, out);
+            if !self.viewers[player.index()].unwatched {
+                self.turn(player, out);
+            }
         }
     }
 

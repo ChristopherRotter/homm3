@@ -395,6 +395,12 @@ fn a_join_is_refused_with_nothing_changed() {
         refused(&mut s, CY, join(name), Refusal::BadName);
     }
     assert!(is_name("Nineteen characters") && is_name("Été"));
+    // Nor one that reads as the system's lines' mark (v172); a game may be named so.
+    for name in ["System", "<SYSTEM>", " sys-tem: "] {
+        assert!(is_name(name) && !is_player_name(name));
+        refused(&mut s, CY, join(name), Refusal::BadName);
+    }
+    assert!(is_player_name("Systema") && is_player_name("The System") && is_player_name("???"));
     // A player's name holds one more than a game's (E24 M8 T10): the name edit's room.
     let twenty = "Twenty characters!!!";
     assert!(!is_name(twenty) && is_player_name(twenty));
@@ -671,27 +677,41 @@ fn a_new_list_or_selection_resets_the_picks_and_gives_the_colours_anew() {
 }
 
 #[test]
-fn a_joiner_takes_its_colour_as_the_originals_host_gives_it() {
+fn a_joiner_alone_takes_a_colour_whatever_the_host_shows() {
+    // MCL-Q130 (b): each panel of the host's, the advanced options shown (2) or not. Ann blue, Bob
+    // red, Cy green as the host gave them; nobody's colour, town, hero, bonus or handicap changes.
+    for panel in 0..=3 {
+        let mut s = ready();
+        send(&mut s, HOST, ClientMessage::SetupPanel { panel });
+        s.disconnected(BOB, &mut Vec::new());
+        send(&mut s, CY, set(3, SetupChoice::Town(Some(0))));
+        send(&mut s, CY, set(3, SetupChoice::Bonus(SetupBonus::Gold)));
+        let before = state_to(&send(&mut s, HOST, set(3, SetupChoice::Handicap(1))), HOST);
+        let out = send(&mut s, ConnId(4), join("Di"));
+        let view = state_to(&out, ConnId(4));
+        assert_eq!(colours_of(&view)[..3], [Some(1), Some(0), Some(3)]);
+        for slot in [0, 2] {
+            assert_eq!(view.slots[slot], before.slots[slot], "panel {panel}");
+        }
+        assert_eq!(view.record(3).town, Some(0));
+        // None left for the next one.
+        let view = state_to(&send(&mut s, ConnId(5), join("Ed")), HOST);
+        assert_eq!(
+            colours_of(&view)[..4],
+            [Some(1), Some(0), Some(3), None],
+            "panel {panel}"
+        );
+    }
     let mut s = ready();
-    // The advanced options hidden: every slot's anew, in colour order; past the map's three, none.
-    // A slot moved has its town and hero Random, one that keeps its colour keeps them.
-    send(&mut s, CY, set(3, SetupChoice::Town(Some(0))));
-    send(&mut s, BOB, set(0, SetupChoice::Town(Some(1))));
     let out = send(&mut s, ConnId(4), join("Di"));
-    let view = state_to(&out, ConnId(4));
-    assert_eq!(colours_of(&view)[..4], [Some(0), Some(1), Some(3), None]);
-    assert_eq!((view.record(1).town, view.record(3).town), (None, Some(0)));
     // The joiner hears the selected map's heroes, whole, after the list.
     assert_eq!(told_heroes(&out), [(ConnId(4), true, heroes())]);
     assert_eq!(out.len(), 6);
-    // Shown (the panel 2): the new slot alone, the first nobody holds.
+    // One whose colour the host took keeps none.
     s.disconnected(ConnId(4), &mut Vec::new());
     send(&mut s, HOST, colours(&[Some(3), None, Some(0)]));
-    send(&mut s, HOST, ClientMessage::SetupPanel { panel: 2 });
     let view = state_to(&send(&mut s, ConnId(4), join("Di")), HOST);
     assert_eq!(colours_of(&view)[..4], [Some(3), None, Some(0), Some(1)]);
-    let view = state_to(&send(&mut s, ConnId(5), join("Ed")), HOST);
-    assert_eq!(colours_of(&view)[4], None, "none left");
 }
 
 #[test]

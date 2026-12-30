@@ -20,10 +20,11 @@
 //!   host), any handicap by the host (`SetupSet`). The summaries are the host's word until Begin.
 //! - **The colours** as the original's host gives them (v152): at a selection each colour a human
 //!   may play, in colour order, to the next held slot ([`Setup::seat`], `scenario_players_init`
-//!   0x584C40, its network branch 0x584D9A); at a join the same while the host's advanced options
-//!   are hidden, else the first such colour nobody holds to the new slot alone
-//!   (`scenario_new_player` 0x589FA0, from 0x58A0E9); between, the host's requests. A slot whose
-//!   colour changes has its town and hero Random; its bonus and handicap go with it.
+//!   0x584C40, its network branch 0x584D9A); at a join the first such colour nobody holds to the new
+//!   slot alone (`scenario_new_player` 0x589FA0, from 0x58A0E9), whatever panel the host shows: the
+//!   original's host seats everyone anew while its advanced options are hidden, which undoes the
+//!   players' choices (MCL-Q130 (b)); between, the host's requests. A slot whose colour changes has
+//!   its town and hero Random; its bonus and handicap go with it.
 //! - **Begin** (T7b2b, §8.44): the host's alone, on the original's conditions ([`Setup::begin`]: a
 //!   selection, the host's own colour, two slots with one); the setup then holds still while the
 //!   selected map's file comes (its connection's upload, not this core's), refusing every join and
@@ -45,9 +46,7 @@
 //! client's frame is 4 KiB by default, the list up to `[limits] setup_list_entries` summaries and
 //! the heroes up to about 30 KiB); a hero another slot's record holds refused; a colour whose seat
 //! offers no choice of town shows its first faction for its hero's offer (`h3-view`'s
-//! `shown_town`); a join that gives every slot its colour anew takes the town and hero of those it
-//! moves back to Random (the original leaves them, so a town its new colour may not take); the
-//! host's leaving closes its panel; a new list's look keeps its sort and filter.
+//! `shown_town`); the host's leaving closes its panel; a new list's look keeps its sort and filter.
 
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -157,9 +156,11 @@ pub fn is_name(text: &str) -> bool {
 
 /// Whether `text` is a slot's name, its player's (`OpenSetup`, `JoinSetup`): 1 to
 /// [`PLAYER_CHARS`] characters, none of them a control character (the Multiplayer dialog's name
-/// edit's room; E24 M8 T10).
+/// edit's room; E24 M8 T10); and none that reads as the system's, whose lines in the chat are the
+/// server's and the client's own (E24 M8, v172; design-m8 §8.70): `<SYSTEM>`, `System`.
 pub fn is_player_name(text: &str) -> bool {
-    named(text, PLAYER_CHARS)
+    let letters = text.chars().filter(|c| c.is_alphanumeric());
+    named(text, PLAYER_CHARS) && !letters.flat_map(char::to_lowercase).eq("system".chars())
 }
 
 /// Whether `text` is 1 to `most` characters, none of them a control character.
@@ -625,23 +626,32 @@ impl Setup {
     }
 
     /// The colours given anew (`scenario_players_init` 0x584D9A): each one a human may play on the
-    /// selected map, in order, to the next held slot; past the last, none. Of a selected save (v168;
-    /// its two passes, 0x584CBB) its humans' first.
+    /// selected map, in order, to the next held slot; past the last, none. Of a selected save its
+    /// humans' first ([`Self::by_arrival`]).
     fn seat(&mut self) {
-        let played = |colour: &u8| {
-            let saved = self.saved();
-            let seat = saved.and_then(|save| save.seats.get(usize::from(*colour)));
-            seat.is_some_and(SavedSeat::plays)
-        };
-        let (first, then): (Vec<u8>, Vec<u8>) = self.humans().partition(played);
-        let mut humans = first.into_iter().chain(then);
+        let mut humans = self.by_arrival().into_iter();
         for slot in self.slots.iter_mut().flatten() {
             slot.take(humans.next());
         }
         self.given();
     }
 
-    /// `JoinSetup`: the first free slot for `conn`, named `player`, and its colour; the opening's
+    /// The colours a human may play on the selected map in the order the slots are given them: in
+    /// colour order, of a selected save (v168; its two passes, 0x584CBB) its humans' first.
+    fn by_arrival(&self) -> Vec<u8> {
+        let played = |colour: &u8| {
+            let saved = self.saved();
+            let seat = saved.and_then(|save| save.seats.get(usize::from(*colour)));
+            seat.is_some_and(SavedSeat::plays)
+        };
+        let (mut first, then): (Vec<u8>, Vec<u8>) = self.humans().partition(played);
+        first.extend(then);
+        first
+    }
+
+    /// `JoinSetup`: the first free slot for `conn`, named `player`, and the first colour nobody
+    /// holds, nobody else's changed (MCL-Q130 (b)): in the order the slots are given them, in plain
+    /// colour order while the host shows the advanced options (0x58A168: a save's); the opening's
     /// (no slot held yet) the host's, told `Opened`; another's told `Joined` to every slot, then
     /// the list and the selected map's heroes to the joiner.
     fn join(&mut self, conn: ConnId, player: String, out: &mut Vec<Outbound>) {
@@ -655,20 +665,19 @@ impl Setup {
             return out.push(refused(conn, Refusal::SetupFull));
         };
         let opening = self.ended();
-        let mut slot = Slot {
+        let mut colours = if self.panel == ADVANCED {
+            self.humans().collect()
+        } else {
+            self.by_arrival()
+        };
+        colours.retain(|&colour| self.holder(colour).is_none());
+        self.slots[free] = Some(Slot {
             conn,
             name: player,
-            colour: None,
+            colour: colours.first().copied(),
             record: SetupRecord::default(),
-        };
-        if self.panel == ADVANCED {
-            slot.colour = self.humans().find(|&c| self.holder(c).is_none());
-            self.slots[free] = Some(slot);
-            self.given();
-        } else {
-            self.slots[free] = Some(slot);
-            self.seat();
-        }
+        });
+        self.given();
         if opening {
             self.host = free;
             return out.push(reply(

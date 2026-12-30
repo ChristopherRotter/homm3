@@ -2,8 +2,8 @@
 # E24 M8 (design-m8 §8.63): Load Game over the network as two players sit down to it, in two windows
 # of the game's own program from the main menu (`h3-client shell --window`) against a local
 # `h3-server`, by the lines of `load.online.windows.txt`. Ann hosts "Good to Go" and Bob joins. On
-# day 1 Ann saves by the key S, and Bob by the system options in Ann's turn: play goes on, nobody is
-# told. Day 2 comes; both windows leave the game, which stops. Then Load Game, Multiplayer, TCP/IP:
+# day 1 Ann saves by the key S, and Bob by the system options in Ann's turn: play goes on, both chats
+# say who saved. Day 2 comes; both windows leave the game, which stops. Then Load Game, Multiplayer, TCP/IP:
 # Ann hosts her save, its list her own saves; Bob, with no file of it, joins from the list; Ann
 # gives Bob her colour and takes his by the flags, and back; Load: both are on the map at once, on
 # day 1 again, and play to day 2. Both leave; the same save is loaded once more, Bob coming by New

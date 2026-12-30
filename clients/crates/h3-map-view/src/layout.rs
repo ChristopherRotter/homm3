@@ -88,6 +88,11 @@ pub struct AdventureLayout {
     /// A wandering monster's popup's items over its frame (E24 M6 T9, design §6.58:
     /// `monster_quick_view_create` 0x52F8C0, [`crate::popup::monster`]).
     pub monster_quick_view: Dialog,
+    /// A town's quick view, the town screen's layout's (E24 L3: a right press's popup of a town
+    /// and, made of it, a map garrison's, [`crate::popup::towns`]); none where the caller read no
+    /// town's layout.
+    #[serde(skip)]
+    pub town_quick_view: Option<Dialog>,
     /// The meeting's exchange screen's assets and fonts (E24 M6 T4b1, design §6.16:
     /// `swap_screen_create` 0x5AAA80).
     pub meeting: crate::meeting::MeetingLayout,
@@ -97,6 +102,8 @@ pub struct AdventureLayout {
     /// Town Portal's town list from Advanced (E24 M6 T5e part B, design-m6 §6.28:
     /// `town_gate_dialog_create` 0x5C1AB0, shared with the town screen's Castle Gate).
     pub town_gate: h3_ui::town_gate::GateLayout,
+    /// The quest log (E24 L9, `docs/epics/E24-design-last.md` §9.90: `quest_log_create` 0x52D8C0).
+    pub quest_log: h3_ui::quest_log::QuestLogLayout,
     /// A Shipyard's boat dialog (E24 M6 T6a, design-m6 §6.31: `shipyard_dialog_create` 0x5D1EF0,
     /// shared with the town screen's Shipyard).
     pub shipyard: h3_ui::shipyard::ShipyardLayout,
@@ -112,11 +119,19 @@ pub struct AdventureLayout {
     pub market: h3_ui::market::MarketLayout,
     /// A Hill Fort's window (E24 M6 T6e, design-m6 §6.41: `hill_fort_dialog_create` 0x4E75F0).
     pub hill_fort: h3_ui::hill_fort::HillFortLayout,
+    /// The Kingdom Overview (E24 L10, design-last §9.101: `kingdom_overview_open` 0x51E8D0).
+    pub overview: crate::overview::OverviewLayout,
     /// The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.43: `altar_dialog_create`
     /// 0x55FDD0).
     pub altar: crate::altar::AltarLayout,
     /// The view of the world (E24 M6 T6g, design-m6 §6.46: `view_world_run` 0x5FBF90).
     pub world: crate::world::WorldLayout,
+    /// The Adventure Options window (E24 L8, design-last §9.80: `adventure_options_run` 0x41AB00).
+    pub adventure_options: crate::adventure_options::OptionsLayout,
+    /// The dig's sounds (E24 L8, design-last §9.81: `hero_dig` 0x40EC90).
+    pub dig: crate::adventure_options::DigSounds,
+    /// The puzzle map (E24 L8, design-last §9.82: `puzzle_map_show` 0x41A7F0).
+    pub puzzle: crate::puzzle::PuzzleLayout,
     /// The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_create`
     /// 0x5541A0 at 0x401FEA, the adventure dialog's item 38): its box, font, colour and alignment;
     /// its picture the status bar's (`AdRollvr.pcx`). None: no edit drawn.
@@ -325,6 +340,7 @@ impl AdventureLayout {
         }
         self.world.check()?;
         name(&self.world.symbols, ".DEF")?;
+        self.puzzle.check()?;
         let view = &self.view;
         let [left, top, right, bottom] = view.clip;
         let [width, height] = self.frame.map(i64::from);
@@ -389,7 +405,9 @@ impl AdventureLayout {
             .chain(&self.level_up.dialog.items)
             .chain(&self.level_up.two)
             .chain(&self.level_up.one)
-            .chain(&self.world.dialog.items);
+            .chain(&self.world.dialog.items)
+            .chain(&self.adventure_options.dialog.items)
+            .chain(&self.puzzle.dialog.items);
         let mut out = Vec::new();
         for item in items {
             match item {
@@ -429,6 +447,16 @@ impl AdventureLayout {
             (g.bar.track.as_str(), ".PCX"),
             (g.ok.as_str(), ".DEF"),
             (g.cancel.as_str(), ".DEF"),
+        ]);
+        // The quest log (E24 L9).
+        let q = &self.quest_log;
+        out.extend([
+            (q.picture.as_str(), ".PCX"),
+            (q.font.as_str(), ".FNT"),
+            (q.font_palette.as_str(), ".PAL"),
+            (q.bar.def.as_str(), ".DEF"),
+            (q.bar.track.as_str(), ".PCX"),
+            (q.ok.as_str(), ".DEF"),
         ]);
         // A Shipyard's boat dialog (E24 M6 T6a), its boats by faction.
         let s = &self.shipyard;
@@ -532,6 +560,7 @@ impl AdventureLayout {
             (h.ok.as_str(), ".DEF"),
         ]);
         out.extend((h.rows.iter().chain(&h.all)).map(|b| (b.as_str(), ".DEF")));
+        out.extend(self.overview.assets()); // The Kingdom Overview (E24 L10).
         // The Altar of Sacrifice's window (E24 M6 T6f).
         let a = &self.altar;
         out.extend([
@@ -580,8 +609,12 @@ impl AdventureLayout {
 }
 
 /// The keys whose strings with a dot name no archive entry: a hint's text (a catalogue's key), the
-/// tavern's clip (a video archive's).
-const NOT_FILES: [&str; 2] = ["hint", "clip"];
+/// tavern's clip (a video archive's), a window's and the dig's sounds (the sound archives': E24 L8,
+/// [`WAVS`]).
+const NOT_FILES: [&str; 4] = ["hint", "clip", WAVS[0], WAVS[1]];
+
+/// The keys of the sounds, a WAV's name each.
+const WAVS: [&str; 2] = ["sound", "found"];
 
 /// The archive entry names of the layout's `value` under `key`, in every table and list below it,
 /// upper-cased into `out`: a font's or a palette's by its key's end, any other string with a dot
@@ -600,7 +633,11 @@ fn files(key: &str, value: &toml::Value, out: &mut BTreeSet<String>) -> Result<(
             } else if key.ends_with("palette") {
                 name(file, ".PAL")?;
             } else if NOT_FILES.contains(&key) || !file.contains('.') {
-                return Ok(());
+                return if WAVS.contains(&key) {
+                    name(file, ".WAV")
+                } else {
+                    Ok(())
+                };
             } else {
                 name(file, ".PCX")
                     .or_else(|_| name(file, ".DEF"))

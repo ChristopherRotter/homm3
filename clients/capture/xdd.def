@@ -1,3 +1,8 @@
 LIBRARY xdd.dll
 EXPORTS
 DirectDrawCreate=ddraw.DirectDrawCreate
+; E29 M1 T2: HD's copy imports this DLL in VERSION.dll's place too, its first import, so section
+; 11 of xdd.c stands before HD's core starts (hd-setup.sh).
+GetFileVersionInfoA=version.GetFileVersionInfoA
+GetFileVersionInfoSizeA=version.GetFileVersionInfoSizeA
+VerQueryValueA=version.VerQueryValueA

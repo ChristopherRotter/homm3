@@ -7,6 +7,7 @@ window (`h3-map-view connect --window`, `run --connect`).
   h3play.py run <commands> [--map <map.h3m>] [--install <dir>] [--out <dir>] [--seconds <s>]
                 [--upto <n>] [--keep] [--measure] [--drawn-cursor] [--humans <colours>]
                 [--quick-combat] [--duration <n>] [--bonus artifact|gold|resource|random]
+                [--computers idle|fair|faithful]
                 [--sound] [--frames <dir>]
                 [--seed <n>] [--bugs fixed|original]
                 [--connect "<connect's arguments>"]
@@ -27,7 +28,9 @@ window (`h3-map-view connect --window`, `run --connect`).
       else the map's own (E24 M7 T6c4). With --quick-combat play's machine has Quick Combat on
       from the start (E24 M8 T6c: the hot seat's battles hidden). With --duration play's turns are
       timed (E24 M6 T8: the turn timer's setting, 0 a minute). With --bonus every human has that
-      starting bonus (E24 M6 T9). With --sound play runs without
+      starting bonus (E24 M6 T9). --computers says who plays the
+      colours no human holds (E24 L2): nobody (idle, the default: the games kept from before the
+      computers played), or the computer player, fair or faithful. With --sound play runs without
       --mute on SDL's `dummy` audio driver (E24 M6 T9: heard by nobody, but a cast waits for its
       sound as in play). With --frames play writes each frame of its map as it shows into <dir>
       (E24 M6 T9, for `against`); --seed is the engine's (a Tavern's offers), --bugs original
@@ -53,6 +56,12 @@ window (`h3-map-view connect --window`, `run --connect`).
       does. The flags and the animated objects step at each redraw (180 ms, eight steps a round):
       where they alone differ, their phase does; run again, or a still map from `close+180`,
       `close+360` and on.
+  h3play.py same <replay> <replay>
+      Whether two games' replays (`run`'s <out>/game.toml, a script's `--replay`) are one game (E24 L7):
+      the same map, players, rules and final hash, and the same commands once a window's walks are
+      folded: its walk of two tiles and more is a `walk` and the `step`s its host took, a script's one
+      `move`. A walk its player stopped is another game's. Exit 1 where they differ, the first
+      command that does said.
   h3play.py stop
       Play and the display stopped.
 
@@ -101,6 +110,8 @@ import shutil
 import subprocess
 import sys
 import time
+import tomllib
+from itertools import zip_longest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -302,6 +313,8 @@ def play_args(binary, opts):
             str(Path(opts.install).resolve()), "--scale", "1", run,
             str(opts.seconds), "--by-hand", "--records", str(out), "--replay",
             str(out / "game.toml")]
+    # E24 L2: who plays the colours no human holds; nobody unless the caller says so.
+    args += ["--computers", getattr(opts, "computers", None) or "idle"]
     # E24 M6 T9: SDL's `dummy` driver plays the sound (`run`'s environment).
     if not getattr(opts, "sound", False):
         args.append("--mute")
@@ -395,6 +408,31 @@ def against(opts):
         print(f"+{d}: {n} differing{where}")
     print(f"against: {differ} moments differ")
     return differ
+
+
+def folded(commands):
+    """A replay's `commands` with each walk its host took to its end as one `move` (see `same`)."""
+    out = []
+    for command in commands:
+        if not re.fullmatch(r"system for \d+ step", command):
+            out.append(re.sub(r"^(\d+) walk ", r"\1 move ", command))
+    return out
+
+
+def same(opts):
+    """`same`: see the module's documentation. Returns whether the two replays differ."""
+    one, other = (tomllib.loads(Path(p).read_text(encoding="utf-8")) for p in opts.replays)
+    ours, theirs = folded(one.pop("commands")), folded(other.pop("commands"))
+    for k, (a, b) in enumerate(zip_longest(ours, theirs)):
+        if a != b:
+            print(f"same: command {k + 1} differs: {a} | {b}")
+            return True
+    for part in sorted(one.keys() | other.keys()):
+        if one.get(part) != other.get(part):
+            print(f"same: [{part}] differs: {one.get(part)} | {other.get(part)}")
+            return True
+    print(f"same: {len(ours)} commands, one game")
+    return False
 
 
 def ended(play, timeout):
@@ -515,6 +553,7 @@ def main():
     r.add_argument("--quick-combat", action="store_true")
     r.add_argument("--duration", type=int)
     r.add_argument("--bonus", choices=("artifact", "gold", "resource", "random"))
+    r.add_argument("--computers", default="idle", choices=("idle", "fair", "faithful"))
     r.add_argument("--sound", action="store_true")
     r.add_argument("--frames")
     r.add_argument("--seed", type=int)
@@ -533,10 +572,14 @@ def main():
     a.add_argument("--at", required=True)
     a.add_argument("--ms", type=int)
     a.add_argument("--mask", action="append")
+    e = sub.add_parser("same")
+    e.add_argument("replays", nargs=2)
     sub.add_parser("stop")
     opts = parser.parse_args()
     if opts.what == "against":
         sys.exit(against(opts) > 0)
+    if opts.what == "same":
+        sys.exit(same(opts))
     if opts.what == "shot":
         command(f"shot {opts.name}", Path(opts.out))
     else:

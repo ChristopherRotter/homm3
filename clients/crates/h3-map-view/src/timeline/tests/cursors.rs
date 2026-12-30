@@ -17,10 +17,10 @@ impl Loop {
     /// What a player needs of the mouse, asked after every millisecond any test runs: shown while a
     /// box is open, and whenever the map takes the viewer's input, on its own turn or on another
     /// player's in a server's view (no walk, no dissolve, no battle's switch under way). A popup
-    /// held by the right button is none of them: it hides the mouse until the button's release
-    /// (`popup_run_held` 0x602A40; recorded: `popup-map`'s and `popup-visions`' frames, E24 M6 T9).
+    /// held by the right button, over the map or a box, is none of them: it hides the mouse until
+    /// the button's release (`popup_run_held` 0x602A40; recorded: `popup-map`'s and `popup-visions`' frames, E24 M6 T9).
     pub(in crate::timeline) fn mouse_held(&self, t: u32) {
-        if self.popup_held() {
+        if self.popup_held() || self.describing.is_some() {
             return assert!(
                 !self.cursor.shown,
                 "{t} ms: a popup is held and the mouse shown"

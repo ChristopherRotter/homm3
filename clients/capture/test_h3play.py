@@ -4,6 +4,8 @@ clients/capture/: `python3 -m unittest test_h3play`."""
 import argparse
 import contextlib
 import io
+import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -97,12 +99,31 @@ class CommandFiles(unittest.TestCase):
         files = sorted(GAMES.glob("*.window.txt"))
         self.assertTrue(files)
         for path in files:
-            lines = [h3play.parse(l) for l in path.read_text(encoding="utf-8").splitlines()]
+            # One whose runner plays several programs of it (`computers-saved.window.sh`), each of its
+            # `== <part>`s one: the runner knows their ends.
+            text = path.read_text(encoding="utf-8")
+            kept = re.sub(r"(?m)^== .*$", "", text)
+            lines = [h3play.parse(l) for l in kept.splitlines()]
+            if kept != text:
+                continue
             verbs = [l[0] for l in lines if l]
             # What it expects of the report may follow the quit.
             played = [v for v in verbs if v != "expect"]
             self.assertIn(played[-1], ("quit", "over"), path.name)
             self.assertEqual(played.count("quit") + played.count("over"), 1, path.name)
+
+    def test_the_games_in_parts_read(self):
+        # The files a script of the same name plays in parts, `== <part>` the head of each: every
+        # line of a part is one of the commands.
+        files = sorted(GAMES.glob("*.parts.txt"))
+        self.assertTrue(files)
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            before, *parts = re.split(r"^== \w+$", text, flags=re.M)
+            self.assertFalse(any(h3play.parse(l) for l in before.splitlines()), path.name)
+            self.assertTrue(parts, path.name)
+            for part in parts:
+                self.assertTrue(any([h3play.parse(l) for l in part.splitlines()]), path.name)
 
     def test_the_seats_games_read(self):
         # The files `games/seats.sh` drives several windows by: a seat and its command (`report`,
@@ -131,6 +152,11 @@ class Runs(unittest.TestCase):
         self.assertEqual(args[args.index("--records") + 1], str(here / "out"))
         self.assertEqual(args[args.index("--replay") + 1], str(here / "out/game.toml"))
         self.assertEqual(args[args.index("--check") + 1], "60")
+        # E24 L2: nobody plays the computers' colours unless told.
+        self.assertEqual(args[args.index("--computers") + 1], "idle")
+        opts.computers = "fair"
+        args, _ = h3play.play_args(Path("/bin/play"), opts)
+        self.assertEqual(args[args.index("--computers") + 1], "fair")
         # E24 M5's follow-up: --measure times the frames without reading them back.
         opts.measure = True
         args, _ = h3play.play_args(Path("/bin/play"), opts)
@@ -220,6 +246,29 @@ class Runs(unittest.TestCase):
             opts.mask = ["0,0,6,4"]
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(h3play.against(opts), 0)
+
+    def test_two_replays_are_one_game_with_a_window_s_walks_folded(self):
+        # E24 L7: a window's walk is a `walk` and its host's steps, a script's one `move`.
+        def said(one, other, hashes=("0x1", "0x1")):
+            with tempfile.TemporaryDirectory() as folder:
+                paths = [Path(folder) / name for name in ("one.toml", "other.toml")]
+                for path, commands, final in zip(paths, (one, other), hashes):
+                    path.write_text(f"commands = {json.dumps(commands)}\n"
+                                    f"[result]\nfinal_hash = \"{final}\"\n", encoding="utf-8")
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    differ = h3play.same(argparse.Namespace(replays=paths))
+                return differ, out.getvalue()
+
+        script = ["0 move 3 5,7,0 6,8,0", "0 move 3 7,8,0", "0 end-turn"]
+        window = ["0 walk 3 5,7,0 6,8,0", "system for 0 step", *script[1:]]
+        self.assertEqual(said(window, script), (False, "same: 3 commands, one game\n"))
+        # One its player stopped, a command more, another end.
+        stopped = [window[0], "0 answer stop", *script[1:]]
+        differ, line = said(stopped, script)
+        self.assertTrue(differ)
+        self.assertIn("command 2 differs: 0 answer stop | 0 move 3 7,8,0", line)
+        self.assertIn("command 3 differs: 0 end-turn | None", said(window, script[:2])[1])
+        self.assertIn("[result] differs", said(window, script, ("0x1", "0x2"))[1])
 
     def test_a_play_that_outlasts_its_time_is_killed_and_fails(self):
         # E24 M5 T8 (F6, R6-3): a run that hung exits 1, not 0 (`kill` sets no status).

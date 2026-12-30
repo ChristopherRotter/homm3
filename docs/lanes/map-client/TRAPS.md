@@ -556,7 +556,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A fault only real Windows shows** (E24 M8's hand test) can be proved on GitHub's `windows-2025` runner by a scratch
   workflow. A hand-test sheet's steps must not depend on where the user leaves a hero; his log files are read before his notes.
 - **Before a milestone closes**, read the inbox once for facts told after the window was built (E24 M6: the specialists' Upgrade away from a
-  town stood there and on no list).
+  town stood there and on no list). And grep an answered question's id in the other branches of the lane before building it (`git grep MCL-Q127
+  origin/<branch>`): M8's close and the last task's L11 both built a refused Host's boxes, the row there having taken the question for answered.
 - **A hand-test kit's recipe** (E24 M7, `m7b` to `m7d`): in `clients/`, `cargo build --release --target
   x86_64-pc-windows-gnu -p h3-map-client --bin h3-map-view -p h3-client --bin h3-client` (`mingw-w64`'s gcc and
   g++; about 14 minutes on two CPUs), both `.exe`s stripped (`x86_64-w64-mingw32-strip`). The zip holds `<kit>/`
@@ -1338,3 +1339,22 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   too; an adapter's thread or timing carries `#[expect(clippy::disallowed_methods)]` or
   `(clippy::disallowed_types)` with its reason, as `audio.rs`' decoding does (a statement's
   `let` takes the attribute). `check.sh --no-coverage` finds it; a `cargo check` does not.
+- **The last task's traps** (E24 L1 to L10, 2026-12-29), a symptom, its cause, the rule:
+  - *A join compiles nowhere though git merged it:* a new field meets another branch's literal, two sides add the same function, a count both raised
+    (`sequences.toml`'s in `sequence/tests.rs`, `KEYS`) is wrong without a conflict. Check both workspaces with `--tests`, count anew.
+  - *A pinned game "passes" on GitHub:* a test that needs the installation returns early there (`script::tests::judgement_day…`). After a state hash's
+    change run it where the original data are.
+  - *`drawn` ends at its time limit without a word of failure:* its last line is then no summary. Count the sequences it told against `sequences.toml`.
+  - *"unknown field" or "goodbye: Protocol" after a merge:* an old binary on new files, or the debug server of the old protocol. Build both.
+  - *An edit without effect ("no method named…" on code just written):* the prebuilt artifact is newer than the file. `touch` it.
+  - *A popup or a find told but not drawn:* a fact the host gives to the replay needs `renew = true` and a time past the frame shown; a new question the
+    timeline asks its host joins the check before a frame is shown.
+  - *The window stands still in play:* a long `replay.after` on a still map. Look ahead a little (`window/ahead.rs`).
+  - *State missing after a computer's turn:* its frames come before the game does; call `here()` first.
+  - *Input ignored in a window just opened, no cursor:* it fades in. A script's or a test's first press comes after the fade.
+  - *`await` in a window script hangs or misses:* the pointer rests on the button it reads, or the window has closed; a pointer at the edge scrolls the map.
+  - *"no single object anchored" in a situation:* a hero's or a boat's object sits one column right of its tile. A map with an underground takes no seed.
+  - *An online script holds the play lock for minutes:* it builds with cargo. Build first.
+  - *postcard no longer reads a wire type:* never `skip_serializing_if` on one.
+  - *A baseline measured locally is 9 % off GitHub's:* the counts depend on the release profile. A sandbox that builds with
+    `CARGO_PROFILE_RELEASE_LTO=off` (or any override) measures another program: take CI's count, name its run.

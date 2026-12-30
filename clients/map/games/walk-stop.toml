@@ -1,0 +1,17 @@
+# E24 L7 (docs/epics/E24-design-last.md §9.76): the map of `walk-stop.window.txt` and `walk-stop.online.window.sh` (a
+# situation's, written by `h3-map-view situation`): Red's Ranger on (5, 9), an Expert Scout (it sees eight tiles
+# around it) at two Angels' pace (20 tiles of grass a day), a pile of gold eight tiles east of it (taken from beside:
+# the hero stays on (12, 9)), Blue's hero on (14, 12), in whose sight Red's comes in mid-walk. Each with a town far
+# off (a player left with neither is out of the game).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 9], class = 2, map_army = [[12, 2]], map_secondary = [[3, 3]] },
+    { at = [14, 12], owner = 1, class = 2 },
+]
+towns = [
+    { at = [25, 30], faction = 0, owner = 0, buildings = "fort" },
+    { at = [31, 20], faction = 0, owner = 1, buildings = "fort" },
+]
+objects = [{ def = "AVTgold0.def", at = [13, 9], amount = 700 }]
+view = [0, 0, 0]

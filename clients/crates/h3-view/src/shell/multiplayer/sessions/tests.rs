@@ -3,6 +3,7 @@ use alloc::format;
 use alloc::vec;
 
 use crate::shell::look::parse_layout;
+use crate::shell::menu::tests::font;
 
 const LAYOUT: &str = include_str!("../../../../../../layouts/shell.toml");
 /// The dialog's corner.
@@ -15,14 +16,17 @@ fn row(game: u32, open: bool) -> Row {
         host: format!("Host {game}"),
         players: 3,
         open,
+        running: false,
     }
 }
 
 fn sessions(rows: impl IntoIterator<Item = u32>) -> Sessions {
-    let mut s = Sessions::new(
-        parse_layout(LAYOUT).unwrap().multiplayer_sessions,
-        Bugs::Fixed,
-    );
+    sessions_in(Bugs::Fixed, rows)
+}
+
+fn sessions_in(bugs: Bugs, rows: impl IntoIterator<Item = u32>) -> Sessions {
+    let look = parse_layout(LAYOUT).unwrap().multiplayer_sessions;
+    let mut s = Sessions::new(look, bugs);
     s.set_rows(rows.into_iter().map(|g| row(g, true)).collect());
     s
 }
@@ -37,9 +41,15 @@ fn game(s: &Sessions) -> Option<u32> {
     s.selected().map(|r| r.game)
 }
 
+/// The list's draws, the words of a running game's row two letters', the font's letters 10 wide.
+fn draws(s: &Sessions) -> Vec<Draw> {
+    let words = [String::from("<"), String::from(" on>")];
+    s.draws(PLACE, (&words, &font(10, 10)))
+}
+
 /// The texts drawn, each with its colour and place.
 fn texts(s: &Sessions) -> Vec<(String, u32, [i32; 2])> {
-    s.draws(PLACE)
+    draws(s)
         .into_iter()
         .filter_map(|d| match d {
             Draw::Label {
@@ -52,7 +62,7 @@ fn texts(s: &Sessions) -> Vec<(String, u32, [i32; 2])> {
 
 /// The rows' marks: their frames and places.
 fn marks(s: &Sessions) -> Vec<(u32, [i32; 2])> {
-    s.draws(PLACE)
+    draws(s)
         .into_iter()
         .filter_map(|d| match d {
             Draw::Button {
@@ -68,7 +78,7 @@ fn an_empty_list_draws_its_bar_alone() {
     let s = sessions([]);
     assert!(s.rows().is_empty() && s.selected().is_none());
     assert_eq!((marks(&s).len(), texts(&s).len()), (0, 0));
-    assert_eq!(s.draws(PLACE), s.bar.draws(PLACE));
+    assert_eq!(draws(&s), s.bar.draws(PLACE));
     assert_eq!(s.bar.ticks(), 1);
 }
 
@@ -94,6 +104,27 @@ fn a_row_is_its_mark_its_names_and_its_players() {
             (String::from("3"), 1, [477, 192]),
         ]
     );
+}
+
+#[test]
+fn a_running_game_s_row_says_so_within_its_column() {
+    // Twelve letters of the test's font fit the names' 128: five of them the words'.
+    let runs = |game, name: &str| Row {
+        name: String::from(name),
+        running: true,
+        ..row(game, true)
+    };
+    let mut s = sessions([]);
+    s.set_rows(vec![
+        runs(4, "{Duel}"),
+        runs(5, "A long evening"),
+        row(6, true),
+    ]);
+    let names: Vec<String> = texts(&s).into_iter().step_by(3).map(|(t, ..)| t).collect();
+    assert_eq!(names, ["<Duel on>", "<A long  on>", "Game 6"]);
+    // No room at all: the words alone, the loop's end.
+    let words = [String::from("<"), String::from(" on>")];
+    assert_eq!(running("Duel", (&words, &font(10, 10)), 20), "< on>");
 }
 
 #[test]
@@ -154,35 +185,46 @@ fn a_row_is_selected_at_its_release() {
 }
 
 #[test]
-fn a_long_list_scrolls_by_the_originals_ticks() {
-    // Twelve rows show; the bar's ticks are the games less twelve (MCL-Q125): thirteen games
-    // have one, so the last is never shown; fifteen have three.
-    let mut s = sessions(1..=13);
-    assert_eq!(s.bar.ticks(), 1);
-    assert_eq!(marks(&s).len(), 12);
+fn a_long_list_scrolls_to_its_last_game() {
+    // Twelve rows show; the bar reaches the last of more (MCL-Q125 (b)); the original's ticks are
+    // the games less twelve, one short.
     let names = |s: &Sessions| -> Vec<String> {
         texts(s).into_iter().step_by(3).map(|(t, _, _)| t).collect()
     };
-    assert_eq!(names(&s).last().unwrap(), "Game 12");
-    s.set_rows((1..=15).map(|g| row(g, true)).collect());
-    assert_eq!(s.bar.ticks(), 3);
-    // The bottom arrow twice: the third row at the top; the list's last still under the foot.
     let foot = [345, 405];
-    for _ in 0..3 {
+    for (bugs, ticks, last) in [
+        (Bugs::Fixed, [2, 4], ["Game 13", "Game 15"]),
+        (Bugs::Original, [1, 3], ["Game 12", "Game 14"]),
+    ] {
+        for (k, games) in [13, 15].into_iter().enumerate() {
+            let mut s = sessions_in(bugs, 1..=games);
+            assert_eq!((s.bar.ticks(), marks(&s).len()), (ticks[k], 12));
+            assert_eq!(names(&s).last().unwrap(), "Game 12");
+            for _ in 0..5 {
+                s.bar.press(foot);
+                s.bar.release();
+            }
+            assert_eq!(s.bar.value(), ticks[k] - 1);
+            assert_eq!(names(&s).last().unwrap(), last[k], "{bugs:?}");
+        }
+        // A list no longer than the shown ones does not scroll.
+        let mut s = sessions_in(bugs, 1..=12);
+        s.bar.press(foot);
+        s.bar.release();
+        assert_eq!((s.bar.value(), names(&s)[0].as_str()), (0, "Game 1"));
+    }
+    // The bottom arrow twice: the third row at the top.
+    let mut s = sessions(1..=15);
+    for _ in 0..2 {
         s.bar.press(foot);
         s.bar.release();
     }
-    assert_eq!(s.bar.value(), 2);
-    let shown = names(&s);
-    assert_eq!(
-        (shown[0].as_str(), shown[11].as_str()),
-        ("Game 3", "Game 14")
-    );
+    assert_eq!((s.bar.value(), names(&s)[0].as_str()), (2, "Game 3"));
     // A row's press takes the game there.
     assert_eq!(pick(&mut s, 0), Some(true));
     assert_eq!(game(&s), Some(3));
     // A shorter list pulls the top back; the selection stays though it left the page.
-    s.set_rows((1..=14).map(|g| row(g, true)).collect());
+    s.set_rows((1..=13).map(|g| row(g, true)).collect());
     assert_eq!(s.bar.value(), 1);
     s.set_rows((1..=3).map(|g| row(g, true)).collect());
     assert_eq!((s.bar.value(), game(&s)), (0, Some(3)));

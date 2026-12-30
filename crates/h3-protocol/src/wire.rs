@@ -1865,10 +1865,11 @@ pub enum ClientMessage {
     /// Join the game in setup `game` (E24 M8 T7b1, v150) in its first free slot, named `player`:
     /// the state (`Joined`) told to every slot, then the host's list to the joiner (`SetupList`)
     /// and the selected map's heroes (`SetupHeroes`; v152). The server gives it its colour as the
-    /// original's host (v152, `scenario_new_player` 0x589FA0): the first a human may play that no
-    /// slot holds while the host shows the advanced options ([`setup::ADVANCED`]), else every
-    /// slot's anew as at a selection. `Refused`: `NoSuchGame` (none, or no longer in setup),
-    /// `SetupFull`, `BadName`, `AlreadyJoined`.
+    /// original's host while it shows the advanced options (v152, `scenario_new_player` 0x589FA0),
+    /// whatever panel it shows (MCL-Q130 (b)): the first a human may play that no slot holds (of a
+    /// selected save its humans' first while the options are hidden), nobody else's changed.
+    /// `Refused`: `NoSuchGame` (none, or no longer in setup), `SetupFull`, `BadName`,
+    /// `AlreadyJoined`.
     JoinSetup {
         /// The game.
         game: u32,
@@ -1977,8 +1978,8 @@ pub enum ClientMessage {
     },
     /// Save the running whole game under `name` (E24 M8, v168; [`save`], design-m8 §8.63), by a
     /// seat, in its turn or while it waits: a mark of the server's in the game's journal as it
-    /// stands. Answered `GameSaved` with `seq` to that seat alone; nobody else is told and the game
-    /// goes on. The same name saved again by the same seat of a game replaces its save. `Refused`:
+    /// stands. Answered `GameSaved` with `seq` to that seat alone; every seat, this one too, hears
+    /// that it was made (`GameSavedBy`, v172) and the game goes on. The same name saved again by the same seat of a game replaces its save. `Refused`:
     /// `SavesOff`, `BadName` ([`save::is_save_name`]), `TooManySaves`, `SaveFailed` (what was saved
     /// under the name stays). `GameRejected` as a command's: `NotSeated`, `NotStarted`,
     /// `GameOver`.
@@ -2939,6 +2940,15 @@ pub enum ServerMessage {
         key: String,
         /// What a list shows of it: the map's summary, its `save` told.
         summary: Box<setup::MapSummary>,
+    },
+    /// Another player, or the receiver, saved the running game under a name (E24 M8, v172;
+    /// design-m8 §8.70, the user's wish, the original tells nobody): the server's own word, no
+    /// player's line. To every connection that holds a seat, the saver's after its `GameSaved`; to a
+    /// seat away then at its next join, once for each who saved meanwhile. Unnumbered and unrecorded, as `Said`; nothing of the save itself. Never of an
+    /// automatic save, nor of a refused one.
+    GameSavedBy {
+        /// The player who saved: its index among the map's players.
+        player: u8,
     },
     /// `DropSave`'s answer (E24 M8, v168), whether there was such a save or not.
     SaveDropped {

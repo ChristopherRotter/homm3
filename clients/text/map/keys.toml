@@ -60,10 +60,10 @@ id = "map.stub.garrison"
 [[key]]
 id = "map.stub.visit"
 
-# The puzzle map (E24 M6 T6g, design-m6 §6.46; MCL-STUB-121): the view of the world's button for it,
-# its box over that window.
+# The scenario information (E24 L8, design-last §9.83): the adventure options' button for it and the
+# key I where the host has none.
 [[key]]
-id = "map.stub.puzzle"
+id = "map.stub.scenario"
 
 # A Trading Post's market window (E24 M6 T6d1, design-m6 §6.37): play hosts it in place of this
 # notice, its fallback where the window does not open.
@@ -90,6 +90,12 @@ id = "map.link.back"
 # *provisional*): a system line of the chat; the original passes every line on.
 [[key]]
 id = "map.chat.unsaid"
+
+# A server's game saved by a player under a name (E24 M8's third look, design-m8 §8.70, the user's
+# wish): a system line of the chat to everyone; the original tells nobody.
+[[key]]
+id = "map.chat.saved"
+args = { name = "text" }
 
 # Why a server's game was not saved (E24 M8, design-m8 §8.63, *provisional*: the save is the
 # server's): its rules keep no saves, a name it does not take, its bounds reached, its disk, the

@@ -13,8 +13,8 @@ use h3_heroes::HeroDetails;
 
 use super::marks::{DIRECTION_SHIFT, FROM_PLACE};
 use super::{
-    ComputerSearch, DIRECTION_MASK, NoAsks, SearchFog, SearchJumps, SearchMode, SearchNode,
-    SearchStart,
+    ComputerSearch, DIRECTION_MASK, Frame, NoAsks, SearchFog, SearchJumps, SearchMode, SearchNode,
+    SearchStart, Watch,
 };
 use crate::movement::{day_maximum, details_of};
 use crate::ruleset::{AdventureRuleset, Weekday};
@@ -118,14 +118,10 @@ impl AdventureState {
         (hero, to): (HeroId, Pos),
         weekday: Weekday,
     ) -> Option<Route> {
-        let (found, (origin, points, max)) = self.mouse_search(core, part, heroes, (hero, to))?;
-        // The hero is on the map: the search started from its tile.
-        let maxima = match self.hero(hero) {
-            Some(on) if !core.quirks().is_enabled(ROUTE_SLIPS) => {
-                self.day_maxima(core, part, heroes, on, weekday)
-            }
-            _ => DayMaxima::kept(max),
-        };
+        let on = self.hero(hero)?;
+        let found = self.mouse_search(core, part, heroes, (on, to))?;
+        let (origin, points) = (on.pos, on.movement);
+        let maxima = self.route_maxima(core, part, heroes, on, weekday);
         // The chain from the destination's place back to the start, the one node whose source is
         // its own tile, each node's source of the kind its `FROM_PLACE` says: every step costs
         // more than nothing in mode 0, so the chain never returns to a node.
@@ -152,12 +148,13 @@ impl AdventureState {
         })
     }
 
-    /// [`DayMaxima`] without `ADV-QUIRK-71` for the hero `on` on `weekday`: its day's maximum on
+    /// [`DayMaxima`] for the hero `on` on `weekday`: with `ADV-QUIRK-71` the maximum kept since its
+    /// turn's start; without it its day's maximum on
     /// its surface as it stands (as [`Self::day_maximum_of`]: its owner's Lighthouses, its week
     /// marks) to the week's end, the part's calendar's days after `weekday`, and the maximum
     /// without its week marks after it.
     // rule: ADV-MOV-012
-    fn day_maxima(
+    pub(super) fn route_maxima(
         &self,
         core: &Ruleset,
         part: &AdventureRuleset,
@@ -165,6 +162,9 @@ impl AdventureState {
         on: &HeroOnMap,
         weekday: Weekday,
     ) -> DayMaxima {
+        if core.quirks().is_enabled(ROUTE_SLIPS) {
+            return DayMaxima::kept(on.max_movement.max(1));
+        }
         let lighthouses = self.lighthouse_points(part, on.owner);
         let details = details_of(heroes, on.id);
         let marks = self.visit_marks(on.id).week_land_points(part);
@@ -179,26 +179,43 @@ impl AdventureState {
         }
     }
 
-    /// The mouse's search of [`Self::route`] (mode [`SearchMode::Mouse`]) as it ends: every node it
-    /// reached, with the hero's tile, its points left and its day's maximum (at least 1); none
-    /// when the hero is not on the map, or `to` is its tile or off the map.
+    /// The mouse's search of [`Self::route`] (mode [`SearchMode::Mouse`]) for the hero `on` as it
+    /// ends: every node it reached; none when `to` is its tile or off the map.
     // rule: ADV-MOV-012
     pub(super) fn mouse_search(
         &self,
         core: &Ruleset,
         part: &AdventureRuleset,
         heroes: &[Arc<HeroDetails>],
-        (hero, to): (HeroId, Pos),
-    ) -> Option<(ComputerSearch, (Pos, u32, u32))> {
-        let on = self.hero(hero)?;
+        (on, to): (&HeroOnMap, Pos),
+    ) -> Option<ComputerSearch> {
         let map = self.map();
         if to == on.pos || to.x >= map.width() || to.y >= map.height() || to.level >= map.levels() {
             return None;
         }
+        let frame = self.mouse_run((core, part), heroes, (on, Some(to)), &mut ());
+        Some(ComputerSearch {
+            bounds: frame.bounds,
+            cells: frame.cells,
+            reached: frame.reached,
+            short: frame.short,
+        })
+    }
+
+    /// The run of the mouse's search of the hero `on`, stopped at `until`, with none run to its end,
+    /// `watch` seeing it: the frame it leaves.
+    // rule: ADV-MOV-012
+    pub(super) fn mouse_run(
+        &self,
+        (core, part): (&Ruleset, &AdventureRuleset),
+        heroes: &[Arc<HeroDetails>],
+        (on, until): (&HeroOnMap, Option<Pos>),
+        watch: &mut impl Watch,
+    ) -> Frame {
         let quirks = core.quirks();
         let start = SearchStart {
             player: on.owner,
-            hero,
+            hero: on.id,
             from: on.pos,
             boat: on.boat.is_some(),
             bound: BOUND,
@@ -214,18 +231,12 @@ impl AdventureState {
             open: false,
         };
         let (mut search, mut frame) = self.prepare(core, part, heroes, (&start, on), &NoAsks);
-        search.until = Some(to);
+        search.until = until;
         search.slips = quirks.is_enabled(ROUTE_SLIPS);
         if !search.slips {
             frame.limit = usize::MAX;
         }
-        search.run(&mut frame);
-        let found = ComputerSearch {
-            bounds: frame.bounds,
-            cells: frame.cells,
-            reached: frame.reached,
-            short: frame.short,
-        };
-        Some((found, (on.pos, on.movement, on.max_movement.max(1))))
+        search.run_mouse(&mut frame, watch);
+        frame
     }
 }

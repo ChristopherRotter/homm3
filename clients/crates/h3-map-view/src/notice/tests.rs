@@ -51,6 +51,7 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
         OfferKind::Join {},
         OfferKind::JoinForGold {
             price: gold.clone(),
+            asking: None,
         },
         OfferKind::Pursue {},
         OfferKind::Gift {
