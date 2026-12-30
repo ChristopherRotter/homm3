@@ -542,8 +542,14 @@ E18):
   the last task, the client lane's:** `drawn.txt`'s lines of 15 recipes are stale where the map shows, since the engine's Random
   starting bonus for these games became wood and ore (the masks leave out the sulfur of the time), and `opt-blue` waits for a map that
   opens on Red's computer turn.
-- **Left**, on the next build: `information` drawn again (the marks and the name have a new source); both games played whole, the hot
-  seat's Replay over today's panels and its sounds.
+- **Played on the joined build:** `information.window.sh` whole, every expected line met, and yet **the loaded game's replay showed
+  nothing**: one frame, where Blue's two steps are four. The host waits for a window's next change (`Dialog::due`), which the replay
+  told only after its first pass, and so slept its longest wait, 250 ms, through the whole of it (`Kept::show` now looks for it as it
+  opens). The test had stepped every 10 ms and saw all; the game's line asked for "hosted, closed" alone. Both now go by the host's own
+  waits and count the frames.
+- **Left**, on the next build: `information` drawn again (the marks and the name have a new source); `information.window.sh` and
+  `information.online.window.sh` whole (Blue's seat taken again in Red's turn is new in it); `load.online.window.sh` (each record whole
+  after a load in the setup).
 
 ## L9 — The quest log
 

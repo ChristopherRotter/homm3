@@ -86,7 +86,8 @@ plays begun
 count begun "the scenario information hosted, .* closed$" 3
 count begun "the others' walks show again before the viewer's turn$" 1
 plays loaded
-count loaded "the others' last turns hosted, .* closed$" 1
+# (Two steps: the map before them and each of their draws, not a glimpse of it.)
+count loaded "the others' last turns hosted, ([4-9]|[1-9][0-9]+) frames shown, closed$" 1
 count loaded "the scenario information hosted, .* closed$" 1
 
 [ $failed = 0 ] && echo "the scenario information in play, and the others' last turns after a load"
