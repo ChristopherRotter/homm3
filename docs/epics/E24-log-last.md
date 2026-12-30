@@ -919,6 +919,9 @@ L4, L6, L11, L12, the second halves of L5, L8 and L9, the reviews' findings and 
   - The pickup's sound a recording drew (L9b, `sequence::Drew`) holds for the raised creatures' box too (L4, `Loop::pickup_pick`); a visit that goes on (L4) carries
     L9b's errand and L12's decision; each end of a computer's walk names its message (L12) beside its dissolves (L6).
   - M8's ways of a hero asked once a stand (§8.70) serve Move Hero with a Castle Gate's old arrows as well (L11, `Loop::move_strayed`).
+- **`battle-garrison` nearer to the original:** a scripted game's other players are computers now (L12's `--humans`, MCL-Q83 (a)), so Auto Combat is enabled in the battle that
+  fades in, as the original's. Recorded three times more under Wine: 0, 0 and 6 207 pixels differ in the dissolve's three frames (1 476, 1 585 and 7 865 before), the same each time, one screen
+  a millisecond off the recorded timeline; what is left is `MCL-STUB-187`. Its digests are recorded anew.
 - **Built twice:** a game the server does not host said in a box (L11, §9.115; M8's close, #1887, §8.71): M8's stays.
 - **Found by the join and its tests:** two pairs of tests shared a map file's name and one deleted the other's; `remote::tests::a_quiet_seat_keeps_its_connection_alive` failed at
   random (its second drain could take the Pong the third waited 60 s for); `opt-blue` (the shell's recipe): a single human's first day's boxes wait for his own turn now, 7 of 7 exact.
