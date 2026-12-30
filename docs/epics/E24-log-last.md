@@ -656,9 +656,10 @@ E18):
   situations write the treasury and give Red a second hero that stands first in his list.
 - **Played:** `clients/map/games/errands.window.txt` on `errands.toml`: a quest refused, asked again by Space, given its Axe for two
   levels; a guard with the map's own words, passed at level 3; 1 000 gold for ten gems; Archangels without room; a hut without a
-  quest; a tent twice, its guard; a closed gate; the mouse over the first hut with its quest and after it. In a hot seat's
-  window 342 of 342 frames exact, its eight expected lines met; over a server (`visits.online.window.sh errands`) 342 of 342, the
-  seat's record the server's (messages 1 to 126); both on the joined build a3053a116. The record player shows both records whole (R-l9-2: the button as the
+  quest; a tent twice, its guard; a closed gate; a hero whose whole army is asked for, refused, asked again by Space; a quest for
+  skills without a deadline; the mouse over the first hut with its quest and after it. In a hot seat's window 406 of 406 frames
+  exact, its eight expected lines met (binaries of 1586da26a); over a server (`visits.online.window.sh errands`) 401 of 401, the
+  seat's record the server's (messages 1 to 142; the final binaries, b61ac6022). The record player shows both records whole (R-l9-2: the button as the
   log was told, Space's visits among the walks').
 - **Found on the way:** a cast's own number in the status window stayed after a later visit's spell points
   (`Loop::window_mana`); mended for every gain.
@@ -679,9 +680,8 @@ E18):
 - **Questions:** MCL-Q566 and MCL-Q567, both answered (b) by the user the same day, 23:11, "as recommended", and built: the days of a quest
   for skills with a deadline alone in play (`MCL-QUIRK-141`), the engine's own refusals named in our words (`QuestText::Refused`).
   MCL-Q331's second case stays as built.
-- **Left:** no stub. With the next joined build, what the user's answers changed after a3053a116: `quest-skills` drawn again (its digest
-  the same: the comparison keeps the original's), and `errands.window.txt` with its new last part (a hero whose whole army is asked
-  for, a quest for skills without a deadline), in the window and over a server.
+- **Left:** nothing, no stub. After the user's answers `quest-skills` was drawn again with the binaries of 1586da26a: its 11 frames
+  the same, its digest as recorded.
 
 ## L10 — The Kingdom Overview
 
