@@ -27,7 +27,7 @@ use alloc::vec::Vec;
 
 use h3_map::model::Pos;
 
-use super::{Found, Loop, Move, Moving, Sighted};
+use super::{Found, Halt, Loop, Move, Moving, Sighted};
 use crate::live::LiveBoat;
 
 /// How long a streamed walk's step shows at Walk Speed 4, ms (*provisional*: what the window holds
@@ -125,9 +125,12 @@ impl Move {
     }
 
     /// Whether it ends after `taken` steps short of its path (an event, a guard, its owner's stop),
-    /// its last tile not visited from beside either.
+    /// its last tile not visited from beside either. An event on the tile before the last ends it there
+    /// ([`Halt::Event`]): taken for a visit from beside it walked the hero on, and its guards' battle never
+    /// showed (E24's soak: the map waited for ever).
     fn ends_short(&self, taken: usize) -> bool {
-        let stopped = self.stops.filter(|n| n + 1 < self.tiles.len());
+        let event = self.halt == Some(Halt::Event);
+        let stopped = (self.stops).filter(|n| n + 1 < self.tiles.len() || event);
         !self.open() && (stopped == Some(taken) || self.halted() == Some(taken))
     }
 }
