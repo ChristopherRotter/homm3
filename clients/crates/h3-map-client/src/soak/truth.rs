@@ -76,6 +76,13 @@ pub(super) fn amiss(at: &mut At<'_, '_, '_>) -> Result<Vec<String>, String> {
         }
     }
     let (record, live) = session.record()?;
+    // The last messages told, for a finding on a hero's place.
+    let last = |m: &h3_protocol::wire::ServerMessage| {
+        let line = format!("{m:?}");
+        line.chars().take(600).collect::<String>()
+    };
+    let from = record.messages.len().saturating_sub(12);
+    let last: Vec<String> = record.messages[from..].iter().map(last).collect();
     let header = h3_map_view::engine::GameRecord {
         header: record.header.clone(),
         messages: Vec::new(),
@@ -122,12 +129,13 @@ pub(super) fn amiss(at: &mut At<'_, '_, '_>) -> Result<Vec<String>, String> {
             let drawn = map.drawn();
             amiss.push(format!(
                 "own hero {}: at {at:?} facing {}, told {told:?} facing {} (the map's {index:?}, \
-                 selected {:?}, the view's hero {:?})",
+                 selected {:?}, the view's hero {:?})\n      > {}",
                 hero.id,
                 ours.facing.number(),
                 hero.facing,
                 drawn.selected,
-                drawn.hero
+                drawn.hero,
+                last.join("\n      > ")
             ));
         }
     }
