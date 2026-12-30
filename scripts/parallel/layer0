@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# layer0 [start]: builds the first layer in a worktree of its own, `base`, which goes afterwards (setup calls it; a run
+# that was interrupted goes on where it stopped). What it builds: $PAR_BASE_BUILDS.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/par.sh"
+[ -z "$(newest)" ] || die "there is a layer already: mklayer makes the next one"
+[ -d "$PAR_ROOT/wt/base" ] || "$bin/newwt" base - "${1:-HEAD}"
+mkdir -p "$PAR_ROOT/ov/base"
+echo none > "$PAR_ROOT/ov/base/top"
+"$bin/w" base bash "$(cd "$bin" && realpath "$PAR_BASE_BUILDS")"
+"$bin/mklayer" base
+"$bin/rmwt" base

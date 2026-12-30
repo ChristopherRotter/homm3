@@ -1,0 +1,24 @@
+# Every worktree's cargo settings (scripts/parallel): `setup` copies this file above the path at which the worktrees are
+# seen, so that every build, from whatever directory, has the same settings and the layers' artifacts count.
+# A changed value rebuilds everything for everyone. These builds are for tests, recordings and games, never for timing.
+[build]
+incremental = false
+
+[term]
+color = "never"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+lto = "off"
+
+# The crates the builders change: less optimised, built in a fraction of the time.
+[profile.release.package]
+h3-protocol = { opt-level = 1 }
+h3-map-view = { opt-level = 1 }
+h3-map-client = { opt-level = 1 }
+h3-client = { opt-level = 1 }
+h3-view = { opt-level = 1 }
+h3-battle-client = { opt-level = 1 }
+h3-ui = { opt-level = 1 }

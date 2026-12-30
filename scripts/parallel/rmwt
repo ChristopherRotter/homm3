@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# rmwt <name>
+# Removes a finished worktree with its build directories; the branch stays. Refuses while a job of it runs, and when it
+# holds uncommitted or unpushed work.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/par.sh"
+n="${1:?rmwt <name>}" wt="$PAR_ROOT/wt/$1"
+[ -d "$wt" ] || die "no worktree $wt"
+[ -z "$(git -C "$wt" status --porcelain)" ] || die "$n holds uncommitted work"
+[ -z "$(git -C "$wt" log --oneline -1 HEAD --not --remotes)" ] || die "$n holds unpushed commits"
+lock "ns.$n"
+drop_ns "$n"
+for s in $PAR_WORKSPACES; do chattr -i "$wt/$s/target"; done
+git -C "$PAR_REPO" worktree remove "$wt"
+trash "$PAR_ROOT/ov/$n"
+rm -f "$PAR_ROOT/ns/$n"
+echo "rmwt: $n is gone"

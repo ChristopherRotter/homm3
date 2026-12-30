@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""status [seconds]: the lead's one look, after a wait of so many seconds: the machine, the layers, every worktree, the
+queues, and the jobs that bg started and that run or died."""
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+from pqueue import ROOT, Queue, hold
+
+if sys.argv[1:]:
+    time.sleep(int(sys.argv[1]))
+now = time.time()
+
+
+def listed(name):
+    return sorted(os.listdir(os.path.join(ROOT, name)))
+
+
+def text(*path):
+    try:
+        with open(os.path.join(ROOT, *path), encoding="utf-8", errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def git(name, *args):
+    r = subprocess.run(["git", "-C", os.path.join(ROOT, "wt", name), *args], capture_output=True, text=True, check=False)
+    return r.stdout.strip()
+
+
+def minutes(since):
+    return f"{int(now - since) // 60}m"
+
+
+def job(j):
+    return f"{j.get('wt', '?')} {j.get('kind', '')} {minutes(j.get('since', now))}: {j.get('cmd', '')[:90]}"
+
+
+with open("/proc/meminfo", encoding="ascii") as f:
+    memory = {line.split(":")[0]: int(line.split()[1]) // 1024 for line in f}
+with open("/proc/uptime", encoding="ascii") as f:
+    up = float(f.read().split()[0]) / 3600
+print(f"{time.strftime('%H:%M')} up {up:.1f}h, disk free {shutil.disk_usage(ROOT).free >> 30} GB, "
+      f"memory {memory['MemAvailable']} MB, swap used {memory['SwapTotal'] - memory['SwapFree']} MB")
+
+layers = sorted((d for d in listed("layers") if d.isdigit()), key=int)
+commit = text("layers", layers[-1], "commit") if layers else ""
+print(f"layers: {len(layers)}, the newest at {commit[:9]}" if layers else "layers: none yet (no builds)")
+for name in listed("wt"):
+    own = git(name, "rev-list", "--count", f"{commit}..HEAD") if commit else "?"
+    dirty = len(git(name, "status", "--porcelain").splitlines())
+    print(f"  {name}: {git(name, 'branch', '--show-current') or 'detached'}, on layer {text('ov', name, 'top') or '-'}, "
+          f"{own} commits over the newest, {dirty} files open, {git(name, 'log', '-1', '--format=%h %ar')}")
+
+wine = len([f for f in listed("wine") if f.endswith(".img")])
+for name, slots in (("builds", 2), ("wine", wine), ("play", 1)):
+    queue = Queue(name, slots)
+    with queue:
+        running, waiting = queue.running(), queue.waiting()
+    for j in filter(None, running):
+        print(f"{name} runs   {job(j)}")
+    for j in waiting:
+        print(f"{name} waits  {job(j)}")
+
+for lock in listed("locks"):
+    if not lock.startswith("job."):
+        continue
+    log = lock[4:] + ".log"
+    lines = text("logs", log).splitlines() or [""]
+    free = hold(os.path.join(ROOT, "locks", lock))
+    if not free:
+        print(f"job runs  {log}: {lines[-1][:100]}")
+    elif not lines[-1].startswith("== ended") and now - os.path.getmtime(os.path.join(ROOT, "logs", log)) < 43200:
+        print(f"job DIED  {log}: {lines[-1][:100]}")

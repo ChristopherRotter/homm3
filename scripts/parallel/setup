@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# setup [start]
+# Prepares this machine for many builders (README.md), or prepares it again after a VM restart; run it as often as you
+# like, what is there stays. The first time from the main clone's scripts/parallel (PAR_ROOT and the other settings of
+# par.sh from the environment, then kept in <root>/config), later also as <root>/bin/setup.
+#
+# 1. The directories, the settings, the scripts' copies in <root>/bin (a job runs the copies: a merge that changes the
+#    scripts does not change them under it; run setup from the clone again to take new ones).
+# 2. What a VM restart loses: the swap, the namespaces' private mount, the Wine volumes.
+# 3. Layer 0 in the background, built at [start] (default: the main clone's HEAD), if there is no layer yet.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/par.sh"
+[ "$(id -u)" = 0 ] || die "needs root (mounts)"
+mkdir -p "$PAR_ROOT"/{bin,briefs,layers/empty,locks,logs,notes,ns,ov,queue,reports,reviews,state,trash,wine,wt} "$PAR_SEEN"
+
+if [ ! -e "$PAR_ROOT/config" ]; then
+    for v in PAR_REPO PAR_SEEN PAR_WORKSPACES PAR_FIRST PAR_BASE_BUILDS PAR_SWAP PAR_WINE_SIZE; do
+        printf '%s=%q\n' "$v" "${!v}"
+    done > "$PAR_ROOT/config"
+fi
+if [ "$here" != "$bin" ]; then
+    for f in "$here"/*; do
+        [ -f "$f" ] || continue
+        # A new file under the name: a running copy keeps the one it reads.
+        cp -p "$f" "$bin/.new"; mv "$bin/.new" "$bin/$(basename "$f")"
+    done
+    for f in "$here"/briefs/*.md; do # the lead fills his copies in: they are not written over
+        [ -e "$PAR_ROOT/briefs/$(basename "$f")" ] || cp "$f" "$PAR_ROOT/briefs/"
+    done
+fi
+mkdir -p "$(dirname "$PAR_SEEN")/.cargo"
+cp "$bin/cargo-config.toml" "$(dirname "$PAR_SEEN")/.cargo/config.toml"
+
+if [ "$PAR_SWAP" != 0 ] && [ -z "$(swapon --noheadings --show=NAME)" ]; then
+    swap="$PAR_ROOT/swapfile"
+    [ -e "$swap" ] || { fallocate -l "$PAR_SWAP" "$swap"; chmod 600 "$swap"; mkswap -q "$swap"; }
+    swapon "$swap"
+fi
+mountpoint -q "$PAR_ROOT/ns" || { mount --bind "$PAR_ROOT/ns" "$PAR_ROOT/ns"; mount --make-private "$PAR_ROOT/ns"; }
+for i in "$PAR_ROOT"/wine/[12].img; do
+    [ ! -e "$i" ] || mountpoint -q "${i%.img}" || mount -o loop "$i" "${i%.img}"
+done
+
+if [ "$(git -C "$PAR_REPO" rev-parse --is-shallow-repository)" = true ]; then # branches are merged here
+    (cd "$PAR_REPO" && "$bin/gfetch" --unshallow)
+fi
+if [ -z "$(newest)" ] && flock -n "$PAR_ROOT/locks/job.lead-layer0" true; then
+    "$bin/bg" lead layer0 "$bin/layer0" "${1:-HEAD}"
+fi
+"$bin/status"

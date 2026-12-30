@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# wine-setup: the two Wine instances of `rec`, each with a volume of fixed size (wine/<n>.img), a prefix and a display. The
+# first by the repo's clients/capture/setup.sh, the second a copy of it. Needs the original data in the main clone.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/par.sh"
+cd "$PAR_ROOT/wine"
+lock wine-setup
+if [ ! -e 2.img ]; then # `rec` takes an instance once its image has its name: both get theirs at the end
+    ! mountpoint -q 1 || umount 1
+    rm -rf 1.new prefix1 prefix2; mkdir -p 1 2
+    truncate -s "$PAR_WINE_SIZE" 1.new; mkfs.ext4 -q -m 0 1.new; mount -o loop 1.new 1
+    export WINEPREFIX="$PWD/prefix1"
+    H3_RUN="$PWD/1" H3_VIDEOS="$(echo "$PAR_REPO"/original-data/*-videos.vid)" "$PAR_REPO/clients/capture/setup.sh" 9>&-
+    wineserver -k || true # it writes the registry as it ends
+    umount 1
+    cp --sparse=always 1.new 2.new
+    cp -a prefix1 prefix2
+    ln -sfn "$PWD/2/game" prefix2/dosdevices/d:
+    mv 1.new 1.img; mv 2.new 2.img
+fi
+for n in 1 2; do mountpoint -q $n || mount -o loop $n.img $n; done
+echo "wine-setup: two instances, $(df -h --output=avail 1 | tail -n 1 | tr -d ' ') free on each"

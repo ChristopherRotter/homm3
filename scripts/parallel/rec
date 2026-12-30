@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""rec <command…>: whatever starts the original under Wine, on the first free of the instances wine-setup made. Each has a
+volume of fixed size (so its free space is always the same), a prefix and a display. REC_LIMIT: seconds, 2700 by default."""
+import glob
+import os
+import subprocess
+import sys
+
+import pqueue
+
+instances = len(glob.glob(os.path.join(pqueue.ROOT, "wine", "[12].img")))
+if not sys.argv[1:] or not instances:
+    sys.exit(__doc__ if instances else "rec: no Wine instance (wine-setup makes them)")
+n = pqueue.Queue("wine", instances).take("job", sys.argv[1:])[0] + 1
+volume = os.path.join(pqueue.ROOT, "wine", str(n))
+if not os.path.ismount(volume):  # mounted after this namespace was made; mount takes the same loop device
+    subprocess.run(["mount", "-o", "loop", volume + ".img", volume], check=True)
+os.environ.pop("TMPDIR", None)
+sys.exit(pqueue.limited(
+    os.environ.get("REC_LIMIT", "2700"), sys.argv[1:], 0,
+    H3_RUN=volume, WINEPREFIX=os.path.join(pqueue.ROOT, "wine", f"prefix{n}"), H3_DISPLAY=(":99", ":97")[n - 1],
+))

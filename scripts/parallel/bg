@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# bg <name> <what> <command…>
+# Starts `w <name> <command…>` as a job of its own session, so that it lives on when the agent's session restarts; its
+# output goes to logs/<name>-<what>.log, wait for it with await. The name `lead`: outside every worktree.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/par.sh"
+[ $# -ge 3 ] || die "bg <name> <what> <command…>"
+n="$1" what="$2"; shift 2
+job="$n-$what" log="$PAR_ROOT/logs/$n-$what.log"
+[ "$n" = lead ] || set -- "$bin/w" "$n" "$@"
+exec 9> "$PAR_ROOT/locks/job.$job" # held by the job as long as it runs
+flock -n 9 || die "$job still runs: await $n $what"
+# shellcheck disable=SC2016
+setsid bash -c '
+    echo "== started $(date +%H:%M), pid $$: $*"
+    "$@" 9>&-; rc=$?
+    echo "== ended $(date +%H:%M) rc=$rc after $((SECONDS / 60)) min"' _ "$@" > "$log" 2>&1 < /dev/null &
+echo "bg: $job, log $log, stop it with: kill -- -$!"

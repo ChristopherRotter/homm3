@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# gpush: pushes the current branch (never master, never by force); one network operation of git at a time, one retry.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/par.sh"
+b="$(git branch --show-current)"
+case "$b" in "" | master | main) die "not from '${b:-a detached HEAD}'" ;; esac
+lock git
+push() { git -c push.negotiate=true push -q -u origin "$b" 9>&-; }
+push || { sleep 6; push; }
+echo "gpush: $b $(git rev-parse --short HEAD)"

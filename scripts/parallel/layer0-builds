@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# What layer 0 holds: the binaries, tests and lints the builders need, both workspaces (29 minutes on two free CPUs,
+# 7 GB). A build whose features or profile differ from these lines is not in the layer.
+set -euo pipefail
+build() {
+    local t=$SECONDS
+    "$@" > /tmp/layer0-step.log 2>&1 || { tail -n 40 /tmp/layer0-step.log; echo "failed: $*"; exit 1; }
+    echo "$((SECONDS - t)) s: $*"
+}
+build cargo build -p h3-cli -p h3-server -p xtask
+build cargo test --no-run -p h3-protocol -p h3-server -p h3-game -p h3-adventure -p h3-map -p h3-towns -p h3-sim
+build cargo clippy --workspace --all-targets -- -D warnings
+cd clients
+build cargo build --release -p h3-map-client -p h3-client -p h3-battle-client
+build cargo test --workspace --no-run
+build cargo clippy --workspace --all-targets -- -D warnings
