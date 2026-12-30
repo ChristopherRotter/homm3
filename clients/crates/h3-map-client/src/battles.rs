@@ -54,7 +54,7 @@ use h3_ui::cursor::Cursor;
 use h3_ui::keys::Window as Own;
 use h3_view::anim::Speed;
 use h3_view::game_record::{self, GameBattle};
-use h3_view::keys::Keys;
+use h3_view::keys::{Command, Keys};
 use h3_view::options::Settings;
 
 /// The longest a live battle's pass waits for input (E24 M5 T6a, *provisional*): the host serves
@@ -409,7 +409,7 @@ pub fn host_game(
     let prepared = Prepared::new(&ground).map_err(|e| format!("the battle does not load: {e}"))?;
     let setup = Setup {
         library,
-        keys: battles.keys.clone(),
+        keys: play_s(battles.keys.clone(), run.unattended && !run.by_hand),
         settings,
         settings_path: battles.settings_path.clone(),
         book_memory: battles.book,
@@ -443,6 +443,18 @@ pub fn host_game(
     shown.last = hosted.shown().map(|f| f.screen.clone());
     shown.pointer = hosted.pointer();
     Ok((sound, shown))
+}
+
+/// The battle's keys `keys` in play: without the viewers' quit (E24's last task, the soak's finding: it
+/// ended the program). Escape over the bare battle is then a key without a command, as the original's
+/// (`battle_buttons`' switch 0x4758FB has no case for it): it stops Auto Combat and does nothing else; a
+/// box's, the book's and an aim's own Escape stay. A run that plays itself (`unattended`) keeps it, the
+/// one key it takes.
+fn play_s(keys: Keys, unattended: bool) -> Keys {
+    if unattended {
+        return keys;
+    }
+    keys.without(Command::Window(Own::Quit))
 }
 
 /// The lines typed in a battle since its last host pass, and whether a dialog covers it
@@ -538,6 +550,7 @@ fn pass(
                 hosted.sample(sample);
             }
         }
+        win.tell("battle");
         let events = win.wait(timeout);
         // The window's text input, each character before the event after it.
         let mut typed = win.typed().to_vec().into_iter().peekable();
@@ -858,7 +871,39 @@ fn present(
 
 #[cfg(test)]
 mod tests {
+    use h3_view::keys::Context;
+
     use super::*;
+
+    #[test]
+    fn escape_over_play_s_battle_is_a_key_without_a_command() {
+        // The original's switch of keys (0x4758FB) has no case for it; the viewers' quit ended play.
+        let escape = |keys: &Keys, context| keys.command(context, false, "Escape");
+        let quit = Some(Command::Window(Own::Quit));
+        let play = play_s(Keys::original(), false);
+        for context in [Context::Battle, Context::Tactics] {
+            assert_eq!(escape(&play, context), None);
+        }
+        assert_eq!(escape(&Keys::original(), Context::Battle), quit);
+        assert_eq!(
+            escape(&play_s(Keys::original(), true), Context::Battle),
+            quit
+        );
+        // What is open over it keeps its own.
+        for context in [
+            Context::Message,
+            Context::Book,
+            Context::Aim,
+            Context::Result,
+        ] {
+            let own = escape(&Keys::original(), context);
+            assert!(own.is_some() && own != quit, "{context:?}");
+            assert_eq!(escape(&play, context), own);
+        }
+        // The window's other keys stay the window's.
+        let full = play.command(Context::Battle, false, "F11");
+        assert_eq!(full, Some(Command::Window(Own::Fullscreen)));
+    }
 
     #[test]
     fn the_settings_read_again_before_a_battle() {

@@ -1738,6 +1738,10 @@ pub fn played_drawn(
             // spell points, an added artifact's place, a level-up's offered levels).
             ServerMessage::GameDetails { details, .. } => {
                 observation.details_told(details);
+                let begun = starting.and_then(|turn| turns.get_mut(turn));
+                begun
+                    .into_iter()
+                    .for_each(|turn| panels::mana_told(turn, &observation));
                 if let Some(gains) = &mut gains {
                     gains.details(&observation, rules.core());
                 }

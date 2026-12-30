@@ -12,9 +12,9 @@ use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     AdventureCommand, AdventureEvent, AdventureReveal, Answer, Boat as WireBoat, Consent, Decision,
-    GameCommand, GameEvent, GameObservation, GameReveal, HeroInfo, LevelUp, LostView, MapHero,
-    Object, Offer, OfferKind, Pos as WirePos, PrimarySkill, RevealedArea, RevealedView, SkillOffer,
-    StepEnd, Tile,
+    DetailsTold, GameCommand, GameEvent, GameObservation, GameReveal, HeroInfo, LevelUp, LostView,
+    MapHero, Object, Offer, OfferKind, Pos as WirePos, PrimarySkill, RevealedArea, RevealedView,
+    SkillOffer, StepEnd, Tile,
 };
 
 use super::{
@@ -112,6 +112,49 @@ fn blue_s_turn() -> Vec<ServerMessage> {
             GameEvent::TurnStarted { player: 1 },
         ]),
     ]
+}
+
+#[test]
+fn a_new_day_s_spell_points_are_told_after_its_turn_s_start() {
+    // The soak's find (E24, 2026-12-30): the hero list's mana bars stood a day behind for a hero
+    // that had cast.
+    let g = game_on(map_file(MAP));
+    let view = &g.observation;
+    let hero = view.heroes.iter().find(|h| h.details.is_some()).unwrap();
+    let mut rested = hero.details.clone().unwrap();
+    rested.mana += 3;
+    let details = |mana: u16| {
+        let mut details = rested.clone();
+        details.mana = mana;
+        ServerMessage::GameDetails {
+            n: 60,
+            details: vec![DetailsTold {
+                hero: hero.id,
+                details,
+            }],
+        }
+    };
+    let day = |day: u32| {
+        events(vec![
+            GameEvent::TurnEnded { player: 1 },
+            GameEvent::DayStarted { day },
+            GameEvent::TurnStarted { player: 0 },
+        ])
+    };
+    let mut messages = blue_s_turn();
+    messages.extend([day(2), details(rested.mana)]);
+    // One told in the turn is not its start's.
+    messages.push(accepted(GameCommand::EndTurn {}));
+    messages.push(details(1));
+    messages.extend(blue_s_turn().split_off(1));
+    messages.push(day(3));
+    let (played, _) = read(&g, view, messages);
+    let mana = |turn: usize| {
+        let rows = played.turns[turn]["kingdom"]["heroes"].as_array();
+        rows.unwrap()[0].as_array().unwrap()[4].as_integer()
+    };
+    assert_eq!(played.turns.len(), 2);
+    assert_eq!((mana(0), mana(1)), (Some(i64::from(rested.mana)), Some(1)));
 }
 
 /// A reveal of the rectangle of `width` by `height` at (`x`, `y`), explored or hidden again.

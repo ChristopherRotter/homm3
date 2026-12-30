@@ -388,9 +388,11 @@ impl Loop {
     }
 
     /// Whether the others' walks are being shown again as the original's Replay Opponent Turn does it: a
-    /// single game's. In a server's or a hot seat's the button shows what the turn's start did.
+    /// single game's. In a server's or a hot seat's the button shows what the turn's start did, the
+    /// host's own loop of them too ([`crate::reach::Hosted::humans`]).
     pub(super) fn plainly(&self) -> bool {
-        let others = self.host.as_ref().is_some_and(|h| h.others) || self.seat.is_some();
+        let host = self.host.as_ref().is_some_and(|h| h.others || h.humans);
+        let others = host || self.seat.is_some();
         !others && self.missed.as_deref().is_some_and(|m| m.back.is_some())
     }
 

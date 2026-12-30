@@ -77,8 +77,7 @@ use crate::{files, render, situation};
 
 mod clips;
 mod errands;
-#[cfg(test)]
-mod running;
+pub(crate) mod running;
 mod steps;
 
 /// Where the harness parks the pointer (`h3adv.py`'s `PARK`, over the right panel): a sequence's
@@ -2098,6 +2097,9 @@ pub struct Painter<'a> {
     /// Each object's type by its index, none for scenery (play's, `ToldArt::types`; E24 L1: the
     /// objects of a later view found by their types and anchors, [`Self::learnt`]).
     types: Vec<Option<u16>>,
+    /// The objects told so far as they were told, kept for one who looks on
+    /// ([`Painter::keep_told`], E24, the soak); none else.
+    kept: Option<ToldArt>,
     /// The viewer's walk in progress, read on step by step (L7, [`Painter::walk_steps`]).
     walker: Option<(engine::Walker, engine::Creatures)>,
     /// The map's towns with events and the engine's rules they are built by (E24 M7 T6c3: a
@@ -2310,6 +2312,7 @@ impl<'a> Painter<'a> {
             middle: None,
             grew: false,
             types: Vec::new(),
+            kept: None,
             walker: None,
             town_events: None,
         };
@@ -2429,6 +2432,9 @@ impl<'a> Painter<'a> {
             return Ok(());
         };
         self.types.clone_from(&told.types);
+        if let Some(kept) = &mut self.kept {
+            kept.clone_from(told);
+        }
         let art = &told.art;
         let objects = art
             .objects
@@ -3588,6 +3594,14 @@ impl<'a> Painter<'a> {
     /// The box's fonts are not decoded, or a picture does not read.
     pub(crate) fn told_box(&mut self, told: &Told) -> Result<Arc<MessageBox>, String> {
         self.told(told)
+    }
+
+    /// As [`Self::told_box`], a question with OK and Cancel (`crate::window`'s `parting`).
+    ///
+    /// # Errors
+    /// As [`Self::told_box`].
+    pub(crate) fn asked_box(&mut self, told: &Told) -> Result<Arc<MessageBox>, String> {
+        self.told_in(told, Style::OkCancel)
     }
 
     /// What another player's machine or a computer told ([`ending::Notice`]) laid out by its own call

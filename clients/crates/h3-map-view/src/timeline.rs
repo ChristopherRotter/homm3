@@ -5134,6 +5134,11 @@ impl Loop {
         self.enlisted(t);
         self.equip(t);
         self.world_puzzles(t);
+        // The text held over a box, once the host laid it out, whatever opened the box (R-join-4: a
+        // hidden battle's and a defended attack's, which the loop's turn below does not reach).
+        if self.describing.is_some() {
+            self.popup_step(t);
+        }
         // A battle's switch (E24 M4 T5b2): the map stopped until its end, then the battle's
         // result on the map.
         if self.switching.is_some() {
@@ -7569,9 +7574,8 @@ impl Loop {
             return false;
         };
         let at = self.hero.map(|h| h.at);
-        if let Some(direction) = at.and_then(|h| Direction::between(h, anchor)) {
-            self.turn_to(direction);
-        }
+        let towards = at.and_then(|h| Direction::between(h, anchor));
+        (towards.into_iter()).for_each(|direction| self.turn_to(direction));
         self.stand();
         let objects: Vec<usize> = end.taken.iter().map(|&(_, o, _)| o).collect();
         self.take_off(&objects);

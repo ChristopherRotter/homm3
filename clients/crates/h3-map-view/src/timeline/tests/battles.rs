@@ -2236,6 +2236,43 @@ fn a_record_s_hidden_battle_shows_its_boxes_over_the_map_then_its_result() {
 }
 
 #[test]
+fn a_picture_over_a_hidden_battle_s_box_tells_what_it_is() {
+    // R-join-4: the box of what the hero won after the result window (E24 L4), its picture held by
+    // the right button: the loop's own turn does not run under it.
+    let won = |after| {
+        let mut start = as_record("battle-won", vec![record_walk(AT, Some(BATTLE))]);
+        let boxes = Hidden {
+            asks: Vec::new(),
+            after: vec![after],
+            ..hidden(0, [None, None], Some(0))
+        };
+        start.finds[0].fight = Some(Fight {
+            hidden: Some(boxes),
+            ..fight(0, AfterBattle::Taken)
+        });
+        start
+    };
+    // The record player's times: the result window's OK, then the box's.
+    let walk = Command::Walk { hero: 1, to: AT };
+    let (d, _) = directed(&won(laid("Taken.", Style::Ok)), &[walk]);
+    let pressed: Vec<u32> = (d.actions.iter())
+        .filter(|(_, a)| a.iter().any(|a| matches!(a, Action::BoxKey(_))))
+        .map(|(&t, _)| t)
+        .collect();
+    let [_, open] = pressed[..] else {
+        panic!("{pressed:?}");
+    };
+    let start = won(choices::chosen(Style::Choose, None));
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..open {
+        l.run(t, d.actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    popups::held_late(&mut l, open, [462, 380]);
+    assert!(l.switching.is_some());
+}
+
+#[test]
 fn a_live_hidden_battle_shows_the_host_s_question_and_result_over_the_map() {
     // E24 M8 T6c (design-m8 §8.39): live, the key's step onto the Peasants a hidden battle's: at
     // its visit (100) no switch, the battle asked of the host at once (hidden), the map standing

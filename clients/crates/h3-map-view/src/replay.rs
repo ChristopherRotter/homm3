@@ -532,13 +532,37 @@ impl Replay {
         dialog: Arc<MessageBox>,
         (ms, adds): (Option<u32>, [i32; 7]),
     ) -> HostBox {
-        let said = HostBox {
-            at: t.max(self.l.grafted_at()),
-            after: self.l.told_turns(),
-            dialog,
-            ms,
-            adds,
-        };
+        self.tell_box(
+            t,
+            HostBox {
+                at: t.max(self.l.grafted_at()),
+                after: self.l.told_turns(),
+                dialog,
+                ms,
+                adds,
+                own: false,
+            },
+        )
+    }
+
+    /// The viewer's own question `dialog` over the map at `t` ([`HostBox::own`]: Escape's), else as
+    /// [`Replay::say_box`]'s.
+    pub fn ask_box(&mut self, t: u32, dialog: Arc<MessageBox>) -> HostBox {
+        self.tell_box(
+            t,
+            HostBox {
+                at: t.max(self.l.grafted_at()),
+                after: self.l.told_turns(),
+                dialog,
+                ms: None,
+                adds: [0; 7],
+                own: true,
+            },
+        )
+    }
+
+    /// `said`, told at `t`, known to the loop from 0 on, run again from before it.
+    fn tell_box(&mut self, t: u32, said: HostBox) -> HostBox {
         self.each(|l| l.say_box(said.clone()));
         self.again_from(t.max(1));
         said

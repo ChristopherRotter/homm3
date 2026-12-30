@@ -12,6 +12,7 @@
 //! Before the view one is waited for alone while it asks nothing ([`super::before`]).
 
 use h3_battle_client::live::Question;
+use h3_map_view::timeline::{HostBox, Start};
 use h3_ui::message::{MessageBox, YES};
 use std::sync::Arc;
 
@@ -108,6 +109,11 @@ impl Unseen {
 /// `dialog` told over the map at `t`, kept for the headless check: its place among the host's boxes.
 fn say((_, replay, start): View<'_, '_>, t: u32, dialog: Arc<MessageBox>) -> usize {
     let said = replay.say_box(t, dialog, (None, [0; 7]));
+    kept(start, said)
+}
+
+/// The box `said` told over the map kept for the headless check: its place among the host's.
+pub(super) fn kept(start: &mut Start, said: HostBox) -> usize {
     let boxes = &mut start.host.get_or_insert_with(Default::default).boxes;
     boxes.push(said);
     boxes.len() - 1

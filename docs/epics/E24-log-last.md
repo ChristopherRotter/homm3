@@ -438,6 +438,17 @@ moved.
   hot seat, a walk of two tiles and more that ended in a fight stopped the map for ever. The host took itself for idle since the walk's
   first command (L2's flag), so no side of the hidden battle a step began was played (`Table::step_walk`); its test
   `play::tests::walks`, `a_walk_s_last_step_into_a_hidden_battle_has_it_fought`.
+- **Mended after the join** (2026-12-30): **R-join-2**, a turn's time out in a walk that ends in a fight: the session read the walk's whole
+  time between the battle's start and its hand-over and ended the turn there (a shown battle fought with Defend alone before its first
+  frame, a hidden one's result never seen); on this machine no clock is read while a battle of a human's is held (`Seats::elapse`; its
+  test `a_turn_s_time_out_in_a_walk_ends_after_the_battle_the_walk_began`). **An event on the tile before a walk's last** (the soak: The
+  Newcomers, seed 3029, day 1): the map took the engine's end there for a visit from beside, walked the hero on, and its guards' battle
+  never showed, so that the turn could not end; in `master` since #1881 too (`Move::ends_short`).
+- **Escape in play and the soak** (§9.77, §9.78): built after the package. The join's review of Escape: R-join-5 (its question gone at the
+  turn's end waited for its close for ever), -6 (it held back the viewer's turn and an attack on him), -7 (asked right after a walk too), -9
+  (play's report told of a box closed that stays: the defended battle's and those after a hidden one). R-join-8: as the user answered
+  MCL-Q149, the seat kept; `MCL-Q548`. **Found by the soak and mended:** the hang above and #1888's; a host's box told in the millisecond of
+  an input (`window.rs`, `after`); the hero list's spell points a day behind for a hero that had cast (told after the turn's start).
 - **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
   point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 
@@ -568,6 +579,8 @@ E18):
   told only after its first pass, and so slept its longest wait, 250 ms, through the whole of it (`Kept::show` now looks for it as it
   opens). The test had stepped every 10 ms and saw all; the game's line asked for "hosted, closed" alone. Both now go by the host's own
   waits and count the frames.
+- **After M8's third look** (design-m8 §8.69): the host's loop of the others alone shows a server's and a hot seat's turns as that look's
+  replay does, battles and fades too, a single game's as the original's records (`reach::Hosted::humans`, read by `Loop::plainly`).
 - **Left**, on the next build: `information` drawn again (the marks and the name have a new source); `information.window.sh` and
   `information.online.window.sh` whole (Blue's seat taken again in Red's turn is new in it); `load.online.window.sh` (each record whole
   after a load in the setup).
@@ -801,10 +814,11 @@ MCL-Q49, another builder's.)
 - The pictures' held texts: three over the hero screen (`box-skill-`, `box-morale-`, `box-assemble-picture-held`), one over the
   meeting (`skill-picture`), the book (`combat-text-picture`) and the overview (`box-pictures`): exact.
 - The town screen's (`dungeon-box-help`) corrected ours twice: the Academy's one picture had another id than the boxes of
-  several, so its text never showed, and a right press beside it reached the town under the box. Then its numbers differed in the
-  cursor's place under the held text alone; mended, to be compared again ("Left").
+  several, so its text never showed, and a right press beside it reached the town under the box. Then the
+  cursor's place under the held text; 25 of 25 screens exact since.
 - `game-asks`: the chest's box with both amounts, 43 frames exact (three differed before by 136 pixels).
-- `seat-defend-town` (once): Auto Combat enabled as the original's (frames 12 610 to 12 860 exact, 479 pixels before).
+- `seat-defend-town`: Auto Combat enabled as the original's (479 pixels at 12 610 to 12 860 before) and the fade in exact (1 476 to
+  1 658 before); its last two frames differ by some 30 084 pixels as they did (30 083 and 30 085). DEFENDS
 
 **Mended by the way.**
 - A computer's first command began in the battle's fade in already: its shooter without its count box, 1 586 to 1 818 pixels of
@@ -828,10 +842,13 @@ MCL-Q49, another builder's.)
   record player's on a map's file alone.
 - R-l12-7: measured with the development build, one fold of the longest record (`banks-s161-d28`, 2 269 messages, 2.5 MB) takes 37 ms;
   not measured with a release build. The last view asked is kept, so a held popup folds once.
+- R-join-4 (the review of the joined packages): the text held over a hidden battle's box or a defender's level-up shows once the
+  host laid it out; before, only the loop's own turn drew it, so the mouse went and nothing came.
 
 **Played:** `box-pictures.window.txt`, a hot seat in its window: over the hero screen, the meeting, the book, the overview and the
 town each text shows while the button is held and goes at its release, the box as before; 97 of 97 frames read back exact,
-its nine expected lines met. The same at a server's seat is written, not run (`box-pictures.online.window.sh`, "Left").
+its awaits and nine expected lines met. The same lines at a server's seat (`box-pictures.online.window.sh`): each text awaited over
+its window, 214 of 214 frames exact, both records the server's.
 
 **Sounds:** none: no box here plays a sample of its own; no row of the ledger changes.
 

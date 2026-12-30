@@ -101,7 +101,7 @@ as they are (the tools search the parent directories).
   <file>`, else the player's `scores.toml`; never the installation's `HiScore.dat`).
   Since E27's "Begin calls play" (2026-12-01) the window plays a game begun from the scenario
   screen: at the loading screen's black the map client's play takes the window and the sound
-  (`h3_map_client::play::play`), and its end is the shell's (its quit key the main menu); since
+  (`h3_map_client::play::play`), and its end is the shell's (Escape asks the original's quit question, whose OK is the main menu, since E24's last task); since
   E27 M5 T5a a saved game loaded is played the same way, restored from its commands, but a load
   whose names change the save's humans ends at the client's notice (`CLT-STUB-13`, narrowed);
   the replay plays on into play (M5 T1c1). Since E27 M5 T1b the shell lends play its dialogs (`h3_map_client::play::Dialogs`): the System Options
@@ -273,7 +273,11 @@ as they are (the tools search the parent directories).
   `h3_map_view::keys` (*provisional*): F2 the music, F3 the effects, Ctrl+F5 pause, Ctrl+F6 the
   next frame while paused, Ctrl+F7 restart, Ctrl+F8 vsync, F9 the cursor's kind, F11
   fullscreen, Esc quit (the battle window's own too, E24 M3 T1b; with Ctrl since E17 M6 T4b2a,
-  the user, 2026-11-04). A user's `keys.toml` (`--keys`, else the
+  the user, 2026-11-04). **In play** (the shell's games and `h3-map-view play` and `connect`) the
+  quit key does what the original's Escape does (E24's last task, design-last §9.77): on the bare map
+  it asks the original's quit question (GENRLTXT 70), whose OK ends play to the main menu; in a battle it does
+  nothing but stop Auto Combat; over a window or a box it is that one's Cancel. The window's close
+  button ends the program. A user's `keys.toml` (`--keys`, else the
   player's) overrides them command by command in its `[map]` table (its format: the usage); a key the client
   has bound to another command itself since (P, the puzzle map's) goes to the file's command, and the
   report's line of the keys says so. `--check <s>` reads every frame back (Xvfb in the sandbox) and plays
