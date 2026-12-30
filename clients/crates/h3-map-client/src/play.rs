@@ -1108,7 +1108,8 @@ where
         // computers) that is its next day in this view, as after its own End Turn (since E24 M6 T8,
         // design-m6 §6.52: the view was left, and the next one, set up from before the day, stood on
         // the old day's map to its end, no cover there to begin the new one); a hot seat down to
-        // one human leaves the view, its next one covered. One the game rejects (E24 M5 T8, F3,
+        // one human's too, covered there (E24's soak: its next view took a start in which its player
+        // still acts for a game's first day, and stood on the old one's map). One the game rejects (E24 M5 T8, F3,
         // R3-1: a decision of the viewer's open) changes nothing.
         self.elapse(self.kept.clock(now))?;
         // Over, or the viewer out of a server's game (E24 M8 T8b): the view goes on to its end. Out
@@ -1124,7 +1125,7 @@ where
                 return Ok(Ended::Refused(why.text()));
             }
             self.shown = self.turns();
-        } else if self.alone() && self.hot.viewer() == Some(self.player) {
+        } else if !self.hot.online() && self.hot.viewer() == Some(self.player) {
             self.shown = self.turns();
             self.ran_out = None;
         }
@@ -5419,12 +5420,19 @@ pub(crate) mod tests {
         let file = MapFile::new("options-clock", TWO);
         let game = begin(&file.0, Some(&[0][..]), (4, 0), &rules).unwrap();
         let red = PlayerId::new(0);
-        for save in [false, true] {
+        // Alone from the start, or the one left of a hot seat (E24's soak).
+        for (save, left) in [(false, false), (true, false), (false, true)] {
             let mut hot = HotSeat::start(&game, &rules).unwrap();
             let mut kept = Kept::default();
             let mut host = Staying::default();
             let mut view = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
             view.dialogs = Some(&mut host);
+            view.seated = left.then(|| Seated {
+                names: vec![(0, None), (1, None)],
+                timed: true,
+                computers: false,
+                framed: None,
+            });
             assert!(view.artifact_moves());
             assert!(view.tick(1_000).unwrap());
             let mut dialog = match save {
