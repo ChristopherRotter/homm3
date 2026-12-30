@@ -92,7 +92,7 @@ The server lane's survey lives with its epic (`docs/epics/E16*` is the lane's pa
 
 | File | Contents |
 |---|---|
-| [E29-hd.md](E29-hd.md) | plain HD 5.8 on the SoD game: how it runs (its own copy of SoD 3.2, never the GOG build), its 80 features classed and placed by lane, the layouts' formulas and the 664-line threshold, the 18 rules HD+ changes beside the quirks ledger, its art, the count; E33 has the multiplayer half |
+| [E29-hd.md](E29-hd.md) | plain HD 5.8 on the SoD game: how it runs (its own copy of SoD 3.2, never the GOG build), its 84 features classed and placed by lane, the layouts' formulas and the 664-line threshold, what HD draws otherwise at any size, the 18 rules HD+ changes beside the quirks ledger, its art, the count; E33 has the multiplayer half |
 | [E29-hd-places.tsv](E29-hd-places.tsv) | the 723 functions of the original HD changes, each with its hooks and patches by HD's module: ask it whether HD touches a function you read |
 
 ## E30 (E30 T1b, 2026-12-21; rmg lane)

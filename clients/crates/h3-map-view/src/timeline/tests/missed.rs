@@ -25,7 +25,7 @@ const WALK_MS: u32 = 1500;
 
 /// `ai-walk` in play over a server: End Turn at 160, the computer's turn told whole then, the
 /// viewer's next day after it; the sounds of a map of one terrain.
-fn server() -> (Start, BTreeMap<u32, Vec<Action>>) {
+pub(super) fn server() -> (Start, BTreeMap<u32, Vec<Action>>) {
     let (mut start, actions, ..) = computing("ai-walk");
     start.live = true;
     start.sound = Some(sound(tiles(36, |_, _| 2, |_, _| None)));
@@ -436,7 +436,8 @@ fn the_viewer_s_own_hero_stands_where_its_turn_left_it_as_the_walks_show_again()
 #[test]
 fn a_hero_told_elsewhere_in_its_walk_stands_there() {
     // A teleport after the fifth step (its record's no step), nothing told after it, or a walk on
-    // from there: on its tile at once while the viewer waits, and again at its place in the walks.
+    // from there: on its tile at once while the viewer waits (the step on in its view, aside, 100 ms and its stride),
+    // and again at its place in the walks.
     let (start, actions) = server();
     let there = Pos { x: 12, y: 12, z: 0 };
     let id = start.hover.as_ref().unwrap().facts().heroes[WALKER].0;
@@ -480,7 +481,7 @@ fn a_hero_told_elsewhere_in_its_walk_stands_there() {
         let mut open = start.clone();
         open.turns.truncate(1);
         open.turns[0].open = true;
-        let l = to(&open, &actions, 200);
+        let l = to(&open, &actions, 460);
         assert_eq!(
             (l.drawn().heroes[WALKER].at, l.drawn().hero.unwrap().at),
             (end, end)
@@ -719,7 +720,7 @@ fn own_turn(others: bool) -> (Start, Loop, BTreeMap<u32, Vec<Action>>) {
 }
 
 /// Replay Opponent Turn chosen in the adventure options, asked at `t`, closed at the next.
-fn replay(l: &mut Loop, t: u32) {
+pub(super) fn replay(l: &mut Loop, t: u32) {
     let keys = [
         Action::Key(Hotkey::Adventure),
         Action::KeyUp(Hotkey::Adventure),

@@ -3,9 +3,9 @@
 
 use super::*;
 
-use super::goals::{at, given, run, tell};
+use super::goals::{at, field_from, run, tell};
 use super::hosted::{gate_after, town_closed_with, town_start};
-use crate::reach::{Hosted, Reach, Stand, TownAfter, Way, WayAsked, WayGiven};
+use crate::reach::{Field, Hosted, Reach, Stand, TownAfter, WaysAsked, WaysGiven};
 
 /// The first hero's record and its destination, the end of the arrows shown.
 const A: u8 = 16;
@@ -85,32 +85,25 @@ fn another_hero_s_arrows_are_no_destination_of_the_one_sent() {
 
 #[test]
 fn move_hero_walks_once_the_way_from_the_gate_is_told() {
-    let way = |t: u32, stand: Stand, way: Option<Arc<Way>>| WayGiven {
-        asked: WayAsked {
-            at: t,
-            stand,
-            to: END,
-        },
-        ..given(t, 0, END, way)
+    let ways = |t: u32, stand: Stand, ways: Option<Arc<Field>>| WaysGiven {
+        asked: WaysAsked { at: t, stand },
+        ways,
     };
-    let told = Arc::new(Way {
-        arrows: vec![by(), last(END)],
-        days: 1,
-    });
+    let told = field_from(at(7, 5), &[(END, (7, 1, 1))]);
     // Not told yet (a server's game): asked, the arrows as they were; walked as it comes.
     let (asking, there) = sent(A, &[(A, END)], &[]);
     let mut l = asking.clone();
     l.command(21, panels::id::MOVE_HERO).unwrap();
-    assert_eq!(l.way_asked().map(|a| (a.stand, a.to)), Some((there, END)));
+    assert_eq!(l.ways_asked().map(|a| a.stand), Some(there));
     assert!(l.strayed() && l.walk_asked().is_none());
-    tell(&mut l, way(40, there, Some(told)));
+    tell(&mut l, ways(40, there, Some(told)));
     run(&mut l, 21, 39);
     assert!(l.strayed() && l.walk_asked().is_none());
     run(&mut l, 40, 40);
     assert!(!l.strayed() && l.walk_asked().is_some());
     // None leads there from the gate: the arrows and the destination gone.
     let mut l = asking;
-    tell(&mut l, way(21, there, None));
+    tell(&mut l, ways(21, there, None));
     l.command(21, panels::id::MOVE_HERO).unwrap();
     assert!(l.path.is_empty() && l.goals().is_empty() && l.walk_asked().is_none());
 }

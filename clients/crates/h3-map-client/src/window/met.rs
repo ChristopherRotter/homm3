@@ -1,8 +1,8 @@
 //! An ally's hero that met the waiting viewer's (E24 M6 T9, `docs/epics/E24-design-m6.md` §6.61;
-//! message 1064 at the map's listener): its exchange screen opens over the map as it stands, after
-//! every walk the viewer missed, the ally's last (E24 M8, the user's answer of 2026-12-29;
-//! `docs/epics/E24-design-m8.md` §8.64). Once the map stands idle the walks are asked of it, the
-//! viewer's hero selected after them; once it stands idle again the screen opens. The ally's screen is
+//! message 1064 at the map's listener): its exchange screen opens over the map as it stands, once what
+//! still shows of the walks told before it is over (E24 M8, the user's answers of 2026-12-29;
+//! `docs/epics/E24-design-m8.md` §8.69). The map is told of the meeting at once, the viewer's hero
+//! selected after those walks; once it stands idle the screen opens. The ally's screen is
 //! open meanwhile, and what he does there counts: the screen opens on the exchange as it is then; one
 //! he closed before never opens, the map alone told what it changed of the viewer's heroes.
 
@@ -17,7 +17,7 @@ use super::{Session, hosted};
 use crate::leaving::View;
 use crate::paint::Painter;
 
-/// A meeting whose walks were asked of the map: its number among the seat's, and the viewer's game as
+/// A meeting the map was told of: its number among the seat's, and the viewer's game as
 /// it opened (as an earlier one did that never showed).
 #[derive(Debug)]
 pub(crate) struct Met {
@@ -30,16 +30,22 @@ pub(crate) struct Met {
 pub(crate) enum Pass {
     /// Nothing: no meeting to show.
     None,
-    /// Told the map something: the walks to show, or what a meeting changed that was over before it
-    /// could show.
+    /// Told the map something: the meeting, or what one changed that was over before it could show.
     Said,
     /// The exchange screen opens; the viewer's game as the meeting opened.
     Opens(Box<GameObservation>),
 }
 
+/// Whether the map needs no word of the meeting due in `s`: the one it was told of, `met`, or one over
+/// already. The next step for it waits until the map stands idle.
+pub(crate) fn told(s: &dyn Session, met: Option<&Met>) -> bool {
+    (s.trade_due()).is_none_or(|(n, open)| !open || met.is_some_and(|m| m.n == n))
+}
+
 /// The next step for the last meeting an ally's hero opened with the viewer's of `s` that is not
-/// shown yet ([`Session::trade_due`]), the map of `view` standing idle at `t`, the mouse at `point`,
-/// `picks` the view's; `met` the one whose walks were asked. What happened goes to `lines`.
+/// shown yet ([`Session::trade_due`]), at `t`, the mouse at `point`, `picks` the view's; `met` the one
+/// the map of `view` was told of: it told, or after that the map standing idle, the screen or what the
+/// meeting changed ([`told`]). What happened goes to `lines`.
 pub(crate) fn pass(
     s: &mut dyn Session,
     (painter, replay, start): View<'_, '_>,

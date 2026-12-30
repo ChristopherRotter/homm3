@@ -244,16 +244,17 @@ impl Loop {
     /// answered them at the turn's end). What a find's visit does to the map comes with the next
     /// turn told, by its record (E24 M8 T9, R5-2: a server's view lives on; `engine::played`'s
     /// [`between`](crate::engine::Played::between)); its marks, which no record tells, here, and
-    /// what a battle's end held (E24 L4, [`Loop::aftermath_dismissed`]).
+    /// what a battle's end held (E24 L4, [`Loop::raised_dismissed`]).
     fn dismiss_box(&mut self, t: u32) {
         let before = [self.cursor.kind, self.cursor.frame];
         let boxed = self.boxed.take();
         [self.cursor.kind, self.cursor.frame] = boxed.as_ref().map_or(before, |b| b.cursor);
-        if let Some(told) = boxed.map(|b| b.told) {
-            if let Told::Found(i, _) = &told {
-                self.mark(self.finds.get(*i).and_then(|f| f.marked));
-            }
-            self.aftermath_dismissed(t, &told);
+        let told = boxed.as_ref().map(|b| &b.told);
+        if let Some(Told::Found(i, _)) = told {
+            self.mark(self.finds.get(*i).and_then(|f| f.marked));
+        }
+        if let Some(Told::Raised(_)) = told {
+            self.raised_dismissed(t);
         }
         self.drawn.message = None;
         self.waiting.clear();

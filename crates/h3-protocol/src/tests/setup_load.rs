@@ -61,6 +61,24 @@ fn opened(guests: &[(ConnId, &str)]) -> Setup {
     s
 }
 
+#[test]
+fn the_lists_saves_are_told_by_their_games_and_their_moments() {
+    let game = |entry: &MapSummary| {
+        let save = entry.save.as_ref().unwrap();
+        (save.game, save.made_ms.0)
+    };
+    let later = with(|save| save.made_ms.0 += 1);
+    let mut s = opened(&[]);
+    assert_eq!(s.saves(), [game(&saved())].into());
+    send(&mut s, HOST, list(vec![saved(), later.clone()]));
+    assert_eq!(s.saves(), [game(&saved()), game(&later)].into());
+    // A new game's list holds maps.
+    let mut s = fresh();
+    send(&mut s, HOST, join("Ann"));
+    send(&mut s, HOST, list(vec![summary()]));
+    assert!(s.saves().is_empty());
+}
+
 /// The server found `entry`'s save, the entry `at`: what is told.
 fn finds(s: &mut Setup, at: u32, entry: MapSummary) -> Vec<(ConnId, ServerMessage)> {
     assert_eq!(s.may_select_save(HOST, at), Ok(()));

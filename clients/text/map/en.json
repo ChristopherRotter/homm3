@@ -43,7 +43,8 @@
       "over": "This game is over."
     },
     "chat": {
-      "unsaid": "A line of yours was not passed on: too many at once.  Type it again."
+      "unsaid": "A line of yours was not passed on: too many at once.  Type it again.",
+      "saved": "{{name}} saved the game."
     },
     "quest-refused": {
       "creature": "You bring all that is asked for, but your hero would be left without a single creature.  Come back with more troops.",

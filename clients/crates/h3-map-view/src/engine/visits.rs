@@ -1931,7 +1931,7 @@ pub fn fired(events: &[GameEvent]) -> Option<(Pos, Option<&str>)> {
 /// object's removal first, the adventure's events, then the hero's gains), so the rest begins at
 /// the first event after the winner's part that is none of it; with no part of the winner's, after
 /// the end.
-/// Since E24 L4 (protocol v172) the engine tells it (`VisitResumed`); the above a record's of before.
+/// Since E24 L4 (protocol v173) the engine tells it (`VisitResumed`); the above a record's of before.
 fn rest_at(ended: &[GameEvent]) -> usize {
     if let Some(at) = won_at(ended) {
         return at;
@@ -1955,7 +1955,7 @@ fn rest_at(ended: &[GameEvent]) -> usize {
 }
 
 /// Where the engine tells, among the events from a battle's end on, that its visit goes on with what
-/// the won battle leaves (`VisitResumed`, protocol v172): the place after it.
+/// the won battle leaves (`VisitResumed`, protocol v173): the place after it.
 fn won_at(ended: &[GameEvent]) -> Option<usize> {
     let told = |e: &GameEvent| {
         matches!(

@@ -19,6 +19,11 @@ E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`
   difference." That is ADV-Q83's option (c). Recorded in GAM-TRN-001 and as `MCL-QUIRK-126`; the engine is unchanged. He was
   asked about turn order alone, not about simultaneous turns: T5 needs one order now, whether T6 asks him again is yours.
   ADV-Q83 itself is not touched here (it is on `master`, not on this branch): close it.
+- 2026-12-29 (the client lane, E29 M2 T2; **small, no hurry**): **`h3_map::read` refuses an uncompressed `.h3m`; the original plays one.** Both
+  builds list and begin a map file written plain, without gzip (seen: SoD 3.2 under HD today; the GOG build in every recording of `h3map.py`, which
+  hands it `h3-map-view situation`'s plain output; zlib's `gzopen` reads a file without the header as it is, *inferred*). `read` calls `gunzip` always, so such a map is missing from the client's scenario
+  list and no server takes it; the maps' own tools write gzip, so few players meet it. Yours: `read` takes the plain bytes when the two magic bytes
+  are not there, within the same limits (`max_map_bytes`), with its fuzz case.
 - 2026-12-29 (the client lane, E29 M1, CLT-Q200, the user):
   - **For E33, the user's decision: E29's reference is plain HD with HD+ off** (E29 decision 8). So everything HD shows only with HD+ is
     **E33's** to record, place and compare, with HD+ on: "PvP options" and "More Options" on the scenario screen, the timer's kinds in

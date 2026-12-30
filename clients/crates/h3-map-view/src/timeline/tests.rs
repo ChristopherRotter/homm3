@@ -3426,9 +3426,9 @@ fn a_hotkeys_up_during_a_hold_releases_its_button_in_the_client() {
 
 mod after_casts;
 mod aftermath;
+mod aside;
 mod asks;
 mod battles;
-mod before;
 mod boats;
 mod casts;
 mod chat;

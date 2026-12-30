@@ -74,8 +74,8 @@ use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Amount, Answer, ArmyStack, ArtifactPlace, BegunScreen, BookSpell, Decision,
     GameAnswer, GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeldStep,
-    HeroFacts, MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Puzzle, Route, Rumour,
-    Scenario, ThievesGuild, TileGlance, TownCommand, TownOffer, TownScreen, TradeHeld,
+    HeroFacts, MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Puzzle, Rumour, Scenario,
+    ThievesGuild, TileGlance, TownCommand, TownOffer, TownScreen, TradeHeld, Ways,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -1283,11 +1283,10 @@ where
         }))
     }
 
-    fn route(&mut self, hero: u16, to: WirePos) -> Result<Option<Option<Route>>, String> {
-        let query = GameQuery::Route { hero, to };
-        let asked = self.hot.ask(self.player, query)?;
+    fn ways(&mut self, hero: u16) -> Result<Option<Option<Ways>>, String> {
+        let asked = self.hot.ask(self.player, GameQuery::Ways { hero })?;
         Ok(asked.map(|answer| match answer {
-            Some(GameAnswer::Route { route, .. }) => route,
+            Some(GameAnswer::Ways { ways, .. }) => ways,
             _ => None,
         }))
     }
@@ -3664,7 +3663,7 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod afar;
-    mod before;
+    mod attacks;
     mod computers;
     mod duel;
     mod end;
