@@ -66,7 +66,7 @@ use h3_map_view::reach::{
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
-use h3_map_view::timeline::screens::{Screen, ScreensHost, Shut};
+use h3_map_view::timeline::screens::{Leave, Screen, ScreensHost, Shut};
 use h3_map_view::timeline::{
     self, Action, Answer, CURSOR_TYPE, Cursor, Fight, Found, Hero, LevelBox, NextTurn, Rules,
     SeenHero, Start, Typed, Unplayable,
@@ -780,6 +780,17 @@ pub(crate) trait Session {
     fn spoils(&mut self) -> Vec<(u16, u32)> {
         Vec::new()
     }
+    /// The details of the hero `hero` by the view of the human of this machine it belongs to, with the
+    /// combinations that human was asked of so far (E24 L4: a hidden battle's winner, the viewer's
+    /// hero or, in a hot seat, another human's whom a computer attacked); none by default.
+    fn winner(&self, _hero: u16) -> Option<(h3_protocol::wire::game::HeroDetails, BTreeSet<u32>)> {
+        None
+    }
+    /// The combinations that human was asked of now `combinations`.
+    fn winner_asked(&mut self, _hero: u16, _combinations: BTreeSet<u32>) {}
+    /// That human's yes to the combination `whole` on `hero`, which [`Session::spoils`] gives in his own
+    /// turn.
+    fn winner_assembles(&mut self, _hero: u16, _whole: u32) {}
     /// The combinations the viewer's hero screens asked of after a drop or saw equipped (E24 M6
     /// T3c2b2: the original's player record bits +0xE8, the client's per session); none without a
     /// host.
@@ -2885,6 +2896,10 @@ pub(crate) fn reported(
                 puzzles: army_sources.is_some(),
                 scenarios: session.as_deref().is_some_and(Session::informs),
                 digs: true,
+                // N's and L's questions, in a game of one human on this machine alone (E24 L11).
+                leaves: (start.seat.is_none() && !session.as_deref().is_some_and(Session::online))
+                    .then(|| painter.leaves())
+                    .transpose()?,
                 ..ScreensHost::default()
             },
             // The Quest Log's button's dialog hosted (E24 L9, `crate::quest_play`).
@@ -6088,6 +6103,25 @@ pub(crate) fn reported(
                 ways::Pass::Quiet => {}
             }
         }
+        // The game left for New Game's or Load Game's menu by N or L (E24 L11): the map as the
+        // question's close shows it, which the host fades out as at a dialog's end.
+        if let Some((t, leave)) = replay.left_for() {
+            let change = replay.at(t).map_err(unplayable)?;
+            let screen = (&mut texture, &mut maker);
+            last_frame(
+                &mut *win,
+                &mut painter,
+                change,
+                (&mut look, &mut hw),
+                screen,
+            )?;
+            end = match leave {
+                Leave::New => End::NewGame,
+                Leave::Load => End::Load,
+            };
+            lines.push(format!("{t} ms: the game left by its key: {end:?}"));
+            break 'run;
+        }
         // A box of the turn's start that tells experience closed (E24 L11, R-l11-3): the level-up the
         // game holds open opens over it, before the start's other boxes; none held, they go on.
         if let Some(t) = replay.learnt_asked()
@@ -6213,7 +6247,8 @@ pub(crate) fn reported(
                     !unpaid && f.walk.is_some_and(|w| of.contains(&w))
                 })
                 .map(|mut f| {
-                    f.gain.shown = status;
+                    // (A battle's: its own, once it is over; Quick Combat's is by now.)
+                    f.gain.shown = status.filter(|_| f.fight.is_none());
                     f
                 })
                 .collect();
@@ -6961,7 +6996,8 @@ pub(crate) fn reported(
             let last = !levels_hold(next.iter().map(|l| l.hosted));
             let of_battle = resting.map(|(battle, _)| battle);
             let mut asks_next = false;
-            if last && let Some((battle, answered)) = resting.take() {
+            let fought = resting.take_if(|_| last);
+            if let Some((battle, answered)) = fought {
                 let view = (&mut painter, &mut start, &mut replay);
                 let rest = (battle, visitor);
                 if answered && let Some(then) = rested(s, view, &mut opened, &mut gains, rest)? {
@@ -6970,8 +7006,15 @@ pub(crate) fn reported(
                         "{t} ms: the battle's rest laid out after its level-ups"
                     ));
                 }
-                // The visit that goes on after the guard's battle (E24 L4).
-                let walk = after::fought_by(&start, battle);
+            }
+            // The visit that goes on after the guard's battle (E24 L4), or after the level-up the game
+            // held open as the view opened (R-l4-6).
+            let left = last && opened::levels(&start, (asked.hero, asked.level));
+            let walk = match fought {
+                Some((battle, _)) => after::fought_by(&start, battle),
+                None => left.then_some(OPENED),
+            };
+            if walk.is_some() {
                 let gone = after::gone_on(&mut painter, &*s, (&start, &mut opened), walk)?;
                 asks_next |= after::asks_on(None, &gone);
                 let status = status_of(s, visitor);
@@ -6990,7 +7033,10 @@ pub(crate) fn reported(
                 .find(|&&(_, i)| i == asked.hero)
                 .map(|&(id, _)| id);
             let rest = of_battle.and_then(|battle| after::rest_of(&start, battle));
-            let status = status_of(s, hero).map(|shown| after::before_prize(rest, shown));
+            let view = s.view();
+            let details =
+                (view.as_ref().zip(hero)).and_then(|(v, h)| h3_map_view::gained::details(v, h));
+            let status = status_of(s, hero).map(|shown| after::before_prize(rest, details, shown));
             let host = hosted(&mut start);
             host.levels.push(((asked.hero, asked.level), next.clone()));
             host.shown
@@ -7099,7 +7145,7 @@ pub(crate) fn reported(
                         .into_iter()
                         .find(|f| f.walk == Some(key))
                         .map(|mut f| {
-                            f.gain.shown = status;
+                            f.gain.shown = status.filter(|_| f.fight.is_none());
                             f
                         });
                     if let Some(found) = found.as_mut().filter(|f| f.ask.is_none()) {
@@ -7236,17 +7282,16 @@ pub(crate) fn reported(
         }
         let mut presented = false;
         // A hidden battle's spoils' question answered (E24 L4, [`Gains::spoiled`]): its assembly
-        // played, the hero's status with it.
+        // played, the hero's status with it ([`spoiled`]).
         if let Some(s) = session.as_deref_mut()
             && let Some(answer) = replay.hidden_asked()
-            && let Some(hero) = gains.spoil(s, &answer, (host_ms(win), &mut *lines))?
+            && gains.spoil(s, &answer, &mut *lines)
         {
             replay.add_hidden_answer(&answer);
             start.add_hidden_answer(&answer);
-            if let Some(equipped) = equipped(s, hero) {
-                hosted(&mut start).equipped.push((answer.at, equipped));
-                replay.equipped(answer.at, equipped);
-            }
+            // In its player's own turn at once; another's yes waits for it.
+            let (view, at) = ((&mut start, &mut replay), (answer.at, host_ms(win)));
+            spoiled(s, &mut gains, view, at, &mut *lines)?;
             maker.recycle(next.take());
             continue;
         }

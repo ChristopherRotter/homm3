@@ -128,7 +128,10 @@ impl Loop {
         let until = self.sample_until(t, sample.as_ref());
         // The others' walks its view missed at once (E24 M8 T11, the user 2026-12-23), while the
         // cover's sound plays; what is left of the wait after them.
-        if self.replaying() && self.seen_from(Place::turn(self.next_turn), None) > 0 {
+        if self.replaying()
+            && !self.runs_on()
+            && self.seen_from(Place::turn(self.next_turn), None) > 0
+        {
             self.handing = None;
             self.covered = None;
             self.set_cursor(CURSOR_TYPE, self.rules.arrow);
@@ -198,6 +201,16 @@ impl Loop {
         self.hand_events(t)
     }
 
+    /// Whether the turns after the cover are still played on this machine (R-l6-4: the first human's,
+    /// whose computers play before it): they are none its view missed, and shown as any other of a
+    /// computer's here, with its shield and its hourglass, nothing taking the input.
+    fn runs_on(&self) -> bool {
+        let here = self.host.as_ref().is_some_and(|host| !host.others);
+        let another = |n: &&NextTurn| matches!(n.turn.status, Status::Turn(_));
+        let turns = self.turns.iter().skip(self.next_turn);
+        here && turns.take_while(another).any(|n| n.open)
+    }
+
     /// Whether the hand-over under way is a replay's cover ([`super::Cover::replay`]).
     fn replaying(&self) -> bool {
         self.handing
@@ -265,7 +278,9 @@ impl Loop {
         // week's box gives it back at its close; `adventure_mouse_again` 0x419570 last).
         self.set_cursor(CURSOR_TYPE, self.rules.arrow);
         if next.cover.as_ref().is_some_and(|c| c.replay) {
-            self.misses(None);
+            if !self.runs_on() {
+                self.misses(None);
+            }
             return self.turn_proceed(t);
         }
         let ended = self.ends.remove(&next.turn.player).unwrap_or_default();

@@ -1099,9 +1099,8 @@ pub struct Start {
     /// the town events' the game's start fired (`game_main` 0x4EFE70, 0x4EFE7B after the first
     /// `newday.wav`), opened at 0 after the start's redraw as a hot seat's opening opens its
     /// cover's ([`Told::Started`], recorded: `seat-town-start`), each adding its resources as it
-    /// opens. Where the view opens on another player's turn (E24 L6: a computer's of an earlier
-    /// colour) they open so as its own begins, a hot seat's too. Empty: none (a hot seat's go to its
-    /// opening's [`Cover::events`]).
+    /// opens. Where computers play before the first human (E24 L6) they are its first turn's
+    /// ([`Before::opening`]). Empty: none (a hot seat's go to its opening's [`Cover::events`]).
     pub opening: Events,
 }
 
@@ -2000,6 +1999,8 @@ pub struct Answer {
     /// The boat it puts on the map (E24 M6 T6a, design-m6 §6.31: a Shipyard's Build), drawn at the
     /// view's next draw.
     pub boat: Option<LiveBoat>,
+    /// The artifact of a won battle's prize or treasure (E24 L4), which play's status before it lacks.
+    pub prize: Option<u16>,
 }
 
 /// The viewer's boxes of a turn without a town (E24 M4 T2a2, design §5.3): the warning at its
@@ -2129,6 +2130,17 @@ pub struct Before {
     /// The boxes, each with the resources it gives (added, and the bar drawn with them, as it
     /// opens).
     pub events: Events,
+    /// The boxes open over the start redrawn, not before it (E24 L6): the first turn of the game's
+    /// first human where computers played before it (`MCL-QUIRK-126`), at which the original's game
+    /// begins (`game_main` 0x4EFE70, 0x4EFE7B after the first `newday.wav`; recorded, `opt-blue`).
+    pub opening: bool,
+}
+
+impl Before {
+    /// Whether its boxes open before its start's redraw.
+    fn redraws(&self) -> bool {
+        !(self.events.is_empty() || self.opening)
+    }
 }
 
 /// What a hot seat's human's turn shows before its start (E24 M5 T5, design §5.31,
@@ -3028,6 +3040,11 @@ pub struct Loop {
     /// whether one came in the computer's turn under way.
     defending: Option<Box<defend::Defending>>,
     attacked: bool,
+    /// The millisecond kind 5's window last stepped or was built (the panel's +0x40), through the
+    /// computers' turns.
+    other_stepped: u32,
+    /// The viewer saw a step of the computer's turn under way ([`Loop::ai_end`]).
+    ai_walked: bool,
     /// The last network game's attack that began ([`Loop::called`]; E24 M8 T10).
     called: Option<(u32, u32)>,
     /// The last turn begun in a server's view ([`Loop::turned`]; E24 M8, MCL-Q186).
@@ -3054,9 +3071,6 @@ pub struct Loop {
     chat_humans: Vec<u8>,
     edit: Option<Edit>,
     typed: Vec<(u32, Typed)>,
-    /// The first day's boxes ([`Start::opening`]) a view that opens on another player's turn keeps
-    /// for its own turn's start (E24 L6).
-    opening: Events,
     /// The questions among a turn's start's boxes answered ([`Loop::start_answers`]; E24 M6).
     start_answers: Vec<(u32, bool)>,
     /// The lines from outside the loop at their milliseconds ([`Loop::hear`]) and how many of them
@@ -3131,9 +3145,8 @@ struct Handing {
 struct AiTurn {
     /// The computer's kingdom (the turn's facts): its heroes' points, its selection.
     kingdom: Kingdom,
-    /// Kind 5's window and the millisecond it last stepped or was built (the panel's +0x40).
+    /// Kind 5's window.
     status: TurnStatus,
-    stepped: u32,
     /// The heroes' walks left.
     walks: VecDeque<Steps>,
     /// The walking hero's place in the computer's kingdom (the current player's selected hero:
@@ -3719,6 +3732,8 @@ fn joined(army: &mut [Option<Stack>; 7], stack: Stack) {
 enum Told {
     /// End Turn's question: its OK ends the turn.
     Question,
+    /// N's or L's question (E24 L11): its OK leaves the game ([`Loop::left_for`]).
+    Leave(screens::Leave),
     /// The week's or the month's message: the date's window steps behind it (the dialog's +0x6C).
     Week,
     /// The scenario's warning at the turn's end (GENRLTXT 7): its close goes on with the turn's
@@ -4058,6 +4073,8 @@ impl Loop {
             starting: None,
             defending: None,
             attacked: false,
+            other_stepped: 0,
+            ai_walked: false,
             called: None,
             turned: (start.host.as_ref())
                 .is_some_and(|h| h.others)
@@ -4076,7 +4093,6 @@ impl Loop {
             chat_humans: start.chat.humans.clone(),
             edit: None,
             typed: Vec::new(),
-            opening: Events::default(),
             start_answers: Vec::new(),
             heard: start.chat.heard.clone(),
             heard_next: 0,
@@ -4162,20 +4178,17 @@ impl Loop {
         l.tick(0);
         l.idle_message(0);
         // A single game's first day's boxes after the start's redraw (E24 M7 T8b, *provisional*).
+        l.first_boxes(start.opening.clone());
         // A record that starts in another player's turn (E24 M4 T6, the reviewer's R1-1): its
-        // first turn played at once, as after End Turn, those boxes its own turn's start's (E24 L6:
-        // the original's player's, whatever plays before it: `game_main` 0x4EFE70).
-        let opening = start.opening.clone();
-        if start.host.as_ref().is_some_and(|h| h.again) {
-            l.first_boxes(opening);
-            l.again_alone()?;
+        // first turn played at once, as after End Turn.
+        let begun = if start.host.as_ref().is_some_and(|h| h.again) {
+            l.again_alone()
         } else if start.turns.first().is_some_and(|n| n.first) {
-            l.opening = opening;
-            l.turn_proceed(0)?;
+            l.turn_proceed(0)
         } else {
-            l.first_boxes(opening);
-        }
-        Ok(l)
+            Ok(())
+        };
+        begun.map(|()| l)
     }
 
     /// The questions among the turns' starts' boxes answered so far (E24 M6, design-m6 §6.70: a
@@ -6461,7 +6474,6 @@ impl Loop {
         let Some(choice) = self.day_choice(&mut next) else {
             return self.unbuilt(refused);
         };
-        self.less_first(&mut next);
         let ended = self.turn_end(t);
         self.next_turn += 1;
         // A hot seat's human's turn (E24 M5 T5, design §5.31): its cover first.
@@ -6473,7 +6485,7 @@ impl Loop {
         // A human's turn timed from its start (E24 M5 T5 part five: `turn_timer_start` 0x4C78F0).
         self.timer_start(t);
         // Boxes before its redraw (E24 M7 T6c3b, design-m7 §7.48).
-        if next.before.as_ref().is_some_and(|b| !b.events.is_empty()) {
+        if next.before.as_ref().is_some_and(Before::redraws) {
             self.before_open(t, next, choice, ended);
             return Ok(());
         }
@@ -6663,6 +6675,7 @@ impl Loop {
             towns,
             cover,
             days,
+            before: first_day,
             ..
         } = next;
         let Ended {
@@ -6791,8 +6804,9 @@ impl Loop {
             self.open_box(first, told);
             self.waiting.extend(boxes);
         }
-        let opening = core::mem::take(&mut self.opening);
-        self.first_boxes(opening);
+        // The game's first day's, where computers played before it (E24 L6).
+        let first = first_day.filter(|before| before.opening);
+        self.first_boxes(first.unwrap_or_default().events);
     }
 
     /// The boxes of the game's first day's `events` over a start redrawn (E24 M7 T6c3, design-m7
@@ -6807,16 +6821,6 @@ impl Loop {
             self.open_box(message, told);
         }
         self.waiting.extend(started);
-    }
-
-    /// The viewer's own turn `next` with the treasury before the first day's boxes kept for it
-    /// ([`Start::opening`], E24 L6), each of which adds its resources as it opens.
-    fn less_first(&self, next: &mut NextTurn) {
-        for (_, added) in &self.opening {
-            for (have, add) in next.turn.kingdom.resources.iter_mut().zip(added) {
-                *have = have.saturating_sub(*add);
-            }
-        }
     }
 
     /// The map's heroes the facts give, each on its tile and facing (E24 M4 T1b2).
@@ -6959,18 +6963,29 @@ impl Loop {
         self.drawn.waiting = waiting;
         self.draw_lists();
         self.asked = 0;
-        // stub: MCL-STUB-224 (one panel through the computers' turns, its step changing the crest)
-        let status = TurnStatus {
-            crest: u32::from(turn.player),
-            sand: 0,
-            glass: 0,
-            ..status
+        // One panel through the computers' turns (`status_window_other_turn` 0x415F20 builds none
+        // while one shows, 0x415F3E): its next step gives it this one's crest. A server's game
+        // builds it anew at each turn (its message 1016, 0x405F53).
+        let status = match self.kingdom.status {
+            Some(Status::Turn(shown)) if !waiting => TurnStatus {
+                value: status.value,
+                ..shown
+            },
+            _ => {
+                self.other_stepped = t;
+                TurnStatus {
+                    crest: u32::from(turn.player),
+                    sand: 0,
+                    glass: 0,
+                    ..status
+                }
+            }
         };
+        self.ai_walked = false;
         self.show_status(Status::Turn(status));
         self.ai = Some(AiTurn {
             kingdom: turn.kingdom,
             status,
-            stepped: t,
             slot: walks.first().map_or(0, |w| w.slot),
             walks: walks.into(),
             steps: VecDeque::new(),
@@ -7165,10 +7180,11 @@ impl Loop {
                 // chosen, its ends' changes alone.
                 // An attack on the waiting viewer with no walk of its hero's in sight (E24 M8 T8a) too.
                 // A hero chosen without a step (E24 L6) is in no walk shown again: the original's
-                // records choose one at its steps alone (`turn_record_step_again` 0x49A7C0).
+                // records choose one at its steps alone (`turn_record_step_again` 0x49A7C0). One taken at
+                // once is chosen: its steps may be told later (R-l6-4).
                 let still = walk.steps.is_empty() && walk.defends.is_empty();
                 ai.glass = walk.glass.iter().copied().collect();
-                if walk.bare() || (still && (self.missed.is_some() || self.drawn.replaying)) {
+                if walk.bare() || (still && self.drawn.replaying) {
                     ai.steps.clear();
                     ai.ends = walk.ends.into();
                     (ai.begun, ai.done, ai.taken) = (ai.begun + 1, 0, 0);
@@ -7187,13 +7203,14 @@ impl Loop {
                 ai.judged = walk.seen;
                 ai.fill();
                 let hero = match &walk.came {
-                    Some(came) => self.came(came),
+                    Some(came) => self.came(came, walk.hero),
                     None => walk.hero,
                 };
                 self.ai_hero(t, hero, again, walk.seen);
                 // One that stands still, shown as long as the original's machine thinks: its draw kept
                 // for the window as a single step's (E24 L6, MCL-Q45 (a), *provisional*).
-                if still && walk.ends.is_empty() && !self.blackout && walk.seen == Some(true) {
+                let shown = !self.blackout && self.missed.is_none() && walk.seen == Some(true);
+                if still && walk.ends.is_empty() && shown {
                     let state = self.state(t);
                     self.within.push(state);
                 }
@@ -7308,6 +7325,7 @@ impl Loop {
         if matches!(sea, Some(Sea::Seen(_))) {
             self.sea_unseen(to.at, sea);
         }
+        self.ai_walked = true;
         // Not on another player's turn that takes the input (E24 M8 T5b2c1, *provisional*:
         // `network_map_message` 0x482010 not read): the mouse stays the viewer's.
         if !self.drawn.waiting {
@@ -7552,13 +7570,18 @@ impl Loop {
         // Not after a computer's attack on a hot seat's human (E24 M5 T6c, design §5.34: its
         // `view_shown` put back as the walk out of sight left it, 0x4AE89D; recorded,
         // `seat-defend-town`'s turn's end at the fade in's end, `seat-defend-hero`'s after the
-        // dissolve, both with no step).
-        if !core::mem::take(&mut self.attacked) {
+        // dissolve, both with no step). Nor after one with no step the viewer saw (E24 L6's review,
+        // R-l6-8; recorded, `game-ai-boat`'s day 3, a pile taken from beside: none at 4980, the next
+        // at 5160, a deadline passed moved on as at the viewer's own turn's end; what clears it in
+        // the original was not read, but out of sight `view_shown` 0x417776).
+        let attacked = core::mem::take(&mut self.attacked);
+        if self.ai_walked && !attacked {
             self.step_objects(t);
         }
-        self.frame_at = self
-            .frame_at
-            .max(t.saturating_add(self.rules.frame_ms.max(1)));
+        if self.ai_walked || attacked || self.frame_at <= t {
+            let next = t.saturating_add(self.rules.frame_ms.max(1));
+            self.frame_at = self.frame_at.max(next);
+        }
         let refused = Unplayable::Command(panels::id::END_TURN);
         let Some(next) = self.turns.get(self.next_turn) else {
             return self.unbuilt(refused);
@@ -7583,10 +7606,9 @@ impl Loop {
         let refused = Unplayable::Command(panels::id::END_TURN);
         let next = self.turns.get(self.next_turn).cloned();
         let choice = |mut next: NextTurn| Some((self.day_choice(&mut next)?, next));
-        let Some((choice, mut next)) = next.and_then(choice) else {
+        let Some((choice, next)) = next.and_then(choice) else {
             return self.unbuilt(refused);
         };
-        self.less_first(&mut next);
         self.next_turn += 1;
         // A hot seat's human after the computer's turn (E24 M5 T5): its cover first.
         if self.covers(&next) {
@@ -7603,7 +7625,7 @@ impl Loop {
         self.timer_start(t);
         // Boxes before its redraw (E24 M7 T6c4, design-m7 §7.49: play's start after a computer's
         // turn in sight, or a hot seat's viewer's after the turns its replay's cover played).
-        if next.before.as_ref().is_some_and(|b| !b.events.is_empty()) {
+        if next.before.as_ref().is_some_and(Before::redraws) {
             self.before_open(t, next, choice, ended);
             return Ok(());
         }
@@ -7642,15 +7664,27 @@ impl Loop {
             return;
         }
         let other = self.rules.other;
+        // On this machine none used until the host tells of some (R-l6-3).
+        let here = self.host.as_ref().is_some_and(|host| !host.others);
         let stepped = match &mut self.ai {
-            Some(ai) if t.saturating_sub(ai.stepped) >= other.step => {
-                ai.stepped = t;
+            Some(ai) if t.saturating_sub(self.other_stepped) >= other.step => {
+                self.other_stepped = t;
                 let left = ai
                     .kingdom
                     .heroes
                     .iter()
                     .fold(0_i32, |sum, h| sum.saturating_add(h.points));
-                let (value, left) = match ai.level {
+                // The next computer's panel is the one before's, its crest and an empty glass at the
+                // step, the sand going on (0x453747 on).
+                let crest = u32::from(self.player);
+                if ai.status.crest != crest {
+                    ai.status = TurnStatus {
+                        crest,
+                        glass: 0,
+                        ..ai.status
+                    };
+                }
+                let (value, left) = match ai.level.or(here.then_some(0)) {
                     Some(level) => {
                         let full = i32::try_from(other.glass.saturating_sub(1)).unwrap_or(0);
                         (full, full.saturating_sub(i32::from(level)))
@@ -8190,6 +8224,10 @@ impl Loop {
         }
         match (boxed.told, id) {
             (Told::Question, boxes::YES) => self.turn_change(t),
+            (Told::Leave(leave), boxes::YES) => {
+                self.screens.left = Some((t, leave));
+                Ok(())
+            }
             (Told::Warning, _) => self.turn_proceed(t),
             (Told::Hosted, _) => {
                 self.look_again();
@@ -9313,6 +9351,7 @@ impl Loop {
                     Defender::Town(town, colour) => self.captured(t, find, town, colour),
                     Defender::Hero | Defender::Garrison(..) => self.visited(t, find),
                 }
+                self.flushed(&mut queued);
                 return self.resume(t, queued);
             }
 
@@ -9352,7 +9391,10 @@ impl Loop {
                         self.finish_beside(t);
                         queued = steps;
                     }
-                    Some(After::Visited(i)) => self.visited(t, i),
+                    Some(After::Visited(i)) => {
+                        self.visited(t, i);
+                        self.flushed(&mut queued);
+                    }
                     _ => return Ok(()),
                 }
                 self.resume(t, queued)?;
@@ -13171,8 +13213,13 @@ impl Loop {
     /// design-m8 §8.21, [`Steps::came`], *provisional*): the one of its type standing on the map
     /// (an earlier walk's), else it added as a reveal's on the tile it came into sight on
     /// ([`Loop::see`]; the record's step into sight is then taken unseen onto that tile), as the
-    /// walk begins.
-    fn came(&mut self, came: &SeenHero) -> usize {
+    /// walk begins. One the start showed too (E24 L6's review, R-l6-2): its map hero `known` left the
+    /// map where it went into the fog or a town, and stands on it again as another one, in its colours
+    /// now; `known` itself without the mouse-over's facts.
+    fn came(&mut self, came: &SeenHero, known: usize) -> usize {
+        if self.hover.is_none() && known < self.heroes.len() {
+            return known;
+        }
         match self.standing_hero(came.id) {
             Some(index) => index,
             None => self.see(came),
@@ -13840,8 +13887,8 @@ pub fn changed(before: &Screen, after: &Screen, masked: &[[i32; 4]]) -> Option<[
 }
 
 mod aftermath;
-pub use aftermath::Wake;
 use aftermath::{Aftermath, Fallen};
+pub use aftermath::{Wake, chooses_twice};
 mod before;
 mod chat;
 pub use chat::sent;

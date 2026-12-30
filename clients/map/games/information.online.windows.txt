@@ -49,6 +49,9 @@ blue key Return
 red await 774 584 ffffff 60
 red wait 5
 red shot red-04-day2
+# A step in Blue's sight, before Blue's window comes back (its second part)
+red key Down
+red wait 2
 red key Escape
 blue key Escape
 red key Return

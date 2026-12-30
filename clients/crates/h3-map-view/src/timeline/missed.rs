@@ -32,7 +32,7 @@ use crate::live::{Drawn, Kingdom, LiveHero, Selected, Status};
 use super::before::Delayed;
 use super::parts::{self, Place};
 use super::{
-    Action, AiTurn, Boats, CURSOR_TYPE, Ended, Hero, Loop, NextTurn, Owners, TurnStatus,
+    Action, AiTurn, Boats, CURSOR_TYPE, Ended, Hero, Loop, NextTurn, Owners, Steps, TurnStatus,
     Unplayable, VecDeque, Walked,
 };
 
@@ -259,7 +259,9 @@ impl Loop {
     /// Whether the others' turns since the viewer's own last one can be shown again
     /// (`turn_records_of_another` 0x49DA70): one of them told the viewer something of the map, its
     /// fog among it (`reveal_disk` 0x49D39C and `hide_disk` 0x49D615 keep a record each), not what a
-    /// week's start brought (MCL-Q556: the original counts what the viewer never saw too).
+    /// week's start brought (MCL-Q556: the original counts what the viewer never saw too), nor the
+    /// hourglass's level or a hero whose turn came and who stood still (R-l6-5: facts of this machine's
+    /// host, shown again by none).
     pub(super) fn replayable(&self) -> bool {
         let kept = self.screens.others.as_ref();
         kept.is_some_and(|kept| Self::told_of_the_map(self.others_from(kept.from)))
@@ -271,7 +273,8 @@ impl Loop {
     pub fn told_of_the_map(turns: &[NextTurn]) -> bool {
         let others = |n: &&NextTurn| matches!(n.turn.status, Status::Turn(_));
         turns.iter().take_while(others).any(|n| {
-            !(n.walks.is_empty()
+            let still = |w: &Steps| w.steps.is_empty() && w.ends.is_empty();
+            !(n.walks.iter().all(still)
                 && n.heroes.is_empty()
                 && n.taken.is_empty()
                 && n.flags.is_empty()
@@ -562,10 +565,10 @@ impl Loop {
         if walks.iter().any(|w| parts::seen(w, &sees) > 0) {
             self.show_status(Status::Turn(status));
         }
+        self.other_stepped = t;
         self.ai = Some(AiTurn {
             kingdom: turn.kingdom,
             status,
-            stepped: t,
             slot: 0,
             walks: walks.into(),
             steps: VecDeque::new(),

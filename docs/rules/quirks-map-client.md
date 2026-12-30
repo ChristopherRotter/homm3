@@ -43,6 +43,32 @@ Known differences between the original's screens and ours that the user's word k
 - Regression test: `quick_combat_at_the_start_comes_before_a_computer_that_plays_first` (`clients/crates/h3-map-client/src/hot_seat/tests/computers.rs`: Red's computer before the humans Blue and Tan)
 - Decided by / date: the user, 2026-12-29
 
+### MCL-QUIRK-136 — An object the player sees nothing of decides which of two others lies on top
+- Class: known difference, kept, no flag (hidden information, `docs/06-security.md`, as `Q-0002`; the user, 2026-12-29, MCL-Q558 (a), as recommended)
+- Context / rules affected: the map's drawing (`h3_map_view::objects`), in the regular view and the puzzle map; no rule of an engine lane (its views tell no such object)
+- Original behavior: an object's entry stands on every tile of its picture's rectangle, also where the picture is empty (`place_object_tiles` 0x505B20), and a new object is compared at an equal layer with the one it walks past alone (`tile_draw_insert` 0x505230), so an object between two others can decide their order on a tile where it draws nothing itself, its own cells all in the fog.
+- Intended/expected behavior: the two ordered as the viewer was told them, without the third; the original's order once a cell the third draws is explored.
+- Impact: cosmetic: which of two pictures lies on top on a tile. On the 159 shipped maps 587 places, 570 where both draw a pixel, of 230,989 entries that draw nothing on a tile with two others or more; seen only while nothing of the third object is.
+- Community status: not documented.
+- Sources: code reading and the real-asset gate's count (E24 L8b, `docs/epics/E24-design-last.md` §9.85; `h3-map-view check-assets`, `orders_by_unseen`).
+- Flag: none
+- Defaults: as told, in every profile
+- Regression test: `a_fallen_object_leaves_the_others_in_the_order_it_gave_them` (`clients/crates/h3-map-view/src/objects/tests.rs`: the lists with the third object and without it, the two in the other order)
+- Decided by / date: the user, 2026-12-29
+
+### MCL-QUIRK-137 — The scenario information's popups are framed in blue before a game's first message box
+- Class: display slip, fixed in play (the user, 2026-12-29, MCL-Q560 (a), as recommended)
+- Context / rules affected: the client's scenario information during a game (`docs/epics/E24-design-last.md` §9.86); no rule of an engine lane
+- Original behavior: the popups of a town, a hero and a bonus and the teams' dialog give their frame no colour. Play keeps `dialgbox.def` loaded to its end (`adventure_manager_start` 0x4071C8, its table 0x65F4C4) and every message box gives that one copy the viewing player's colours (`message_box_build` 0x4F6B49), so these popups come in the colours of the last box's player, and in the file's blue before the first box of a game.
+- Intended/expected behavior: the viewing player's colours always, as every other box of a game.
+- Impact: cosmetic: the frame's colour, on a map without a message on its first day, until any box.
+- Community status: not documented.
+- Sources: code reading; the frame after a box recorded (E24 L8b, `clients/capture/shell/information.toml`, `info-pair`: red for Red), the blue one read alone.
+- Flag: none
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `it_takes_nothing_but_back_and_the_right_presses` (`clients/crates/h3-view/src/shell/scenario/tests/informing.rs`)
+- Decided by / date: the user, 2026-12-29
+
 ### MCL-QUIRK-141 — A quest for primary skills counts the days to a deadline it does not have
 - Class: fix, no flag in play (the user, 2026-12-29, MCL-Q566 (b), as recommended); the recordings' comparison keeps the original's
 - Context / rules affected: adventure, ADV-QST-004 and ADV-QST-006 (a visit's texts and the deadline: the engine tells the text's kind alone, the words are the client's); the map client's quest visits (`docs/epics/E24-design-last.md` §9.96)

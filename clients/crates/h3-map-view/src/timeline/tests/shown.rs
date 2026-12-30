@@ -3,7 +3,7 @@
 
 use super::computers::computing;
 use super::*;
-use crate::live::Boat;
+use crate::live::{Boat, Facing, LiveHero, TurnStatus};
 use crate::reach::Hosted;
 
 /// `ai-walk`'s start, its computer's walk told by a record as seen, and its input.
@@ -224,4 +224,254 @@ fn a_hero_comes_out_of_the_fog_in_the_boat_he_is_told_in() {
         }
     }
     assert!(walked > 100, "{walked} ms on its way");
+}
+
+/// Another player's hero of `hero`'s type in `start`, standing on `at`.
+fn found(start: &Start, hero: usize, at: Pos) -> SeenHero {
+    let facts = start.hover.as_ref().unwrap().facts();
+    SeenHero {
+        hero: LiveHero {
+            at,
+            class: 3,
+            owner: 1,
+            facing: Facing::Right,
+            boat: None,
+        },
+        id: facts.heroes[hero].0,
+        own_name: false,
+    }
+}
+
+#[test]
+fn a_hero_found_in_the_fog_he_went_into_walks_on_as_one() {
+    // R-l6-2: a hero of the start's goes into the fog, is found there on the viewer's turn (or gone
+    // from there) and walks on in sight the next day: one hero of his type stands, on his new tile and
+    // under the mouse, however the walk names him.
+    let (mut start, actions) = seen();
+    start.move_reminder = false;
+    let walk = &mut start.turns[0].walks[0];
+    let (hero, last) = (walk.hero, walk.steps.len() - 1);
+    walk.out = vec![last];
+    let end = walk.steps[last].at;
+    let next = Hero {
+        at: Pos {
+            x: end.x,
+            y: end.y - 1,
+            ..end
+        },
+        facing: Direction::North,
+    };
+    for there in [true, false] {
+        // Found where he went; or seen again only as he comes into sight there.
+        let look = found(&start, hero, end);
+        let mut start = start.clone();
+        let mut again = start.turns[0].clone();
+        again.walks[0] = Steps {
+            came: Some(look),
+            steps: vec![next],
+            out: Vec::new(),
+            ..again.walks[0].clone()
+        };
+        let own = start.turns.last().unwrap().clone();
+        start.turns.extend([again, own]);
+        let mut l = run(&start, &actions, 1_700);
+        assert!(l.ai.is_none() && l.strayed == [hero]);
+        let near: Vec<Pos> = (0..9)
+            .map(|i| Pos {
+                x: end.x + i % 3 - 1,
+                y: end.y + i / 3 - 1,
+                ..end
+            })
+            .collect();
+        assert!(l.hide(&near) && l.left.is_empty());
+        assert!(l.explore(&near));
+        assert_eq!(l.left, [hero]);
+        if there {
+            l.see(&look);
+        }
+        l.run(1_701, &[Action::Key(Hotkey::EndTurn)]).unwrap();
+        l.run(1_702, &[Action::KeyUp(Hotkey::EndTurn)]).unwrap();
+        assert!(l.ai.is_some());
+        for t in 1_703..=2_100 {
+            l.run(t, &[]).unwrap();
+        }
+        assert!(l.ai.is_none());
+        let facts = l.hover.as_ref().unwrap().facts().heroes.clone();
+        let standing: Vec<Pos> = (0..l.heroes.len())
+            .filter(|i| !l.left.contains(i) && facts[*i].0 == look.id)
+            .map(|i| l.heroes[i].at)
+            .collect();
+        assert_eq!(standing, [next.at], "{there}");
+        assert_eq!(l.drawn().left, l.left);
+    }
+}
+
+#[test]
+fn a_hero_who_goes_into_a_town_is_gone_with_no_dissolve() {
+    // R-l6-1: told of the map with the command (`played::hides`), at once and without a sound; the turn
+    // over in its last step's millisecond.
+    let (mut start, actions) = seen();
+    start.sound = Some(crate::sound::tests::sound(crate::sound::tests::tiles(
+        36,
+        |_, _| 2,
+        |_, _| None,
+    )));
+    let hero = start.turns[0].walks[0].hero;
+    let look = found(&start, hero, start.heroes[hero].at);
+    let over = |start: &Start| {
+        let l = run(start, &actions, 1_661);
+        (l.ai.is_none(), l.left.clone(), l.dissolving.is_some())
+    };
+    let walk = &mut start.turns[0].walks[0];
+    walk.ends = vec![End {
+        after: walk.steps.len(),
+        seen: true,
+        told: Sighted {
+            lost: vec![look.id],
+            ..Sighted::default()
+        },
+        ..End::default()
+    }];
+    assert_eq!(over(&start), (true, vec![hero], false));
+    // One lost in a battle there dissolves.
+    let end = &mut start.turns[0].walks[0].ends[0];
+    (end.told, end.lost) = (Sighted::default(), vec![hero]);
+    assert_eq!(over(&start), (false, vec![hero], true));
+}
+
+#[test]
+fn the_hourglass_waits_empty_until_its_host_tells_of_points_used() {
+    // R-l6-3: the computer thinks before its first command is told: the sand runs, the glass stays
+    // empty; a record's turn, which nobody tells of, as before.
+    let (mut start, actions) = seen();
+    start.turns.truncate(1);
+    start.turns[0].open = true;
+    start.turns[0].walks.clear();
+    start.host = Some(Hosted::default());
+    // Its turn from 160 on, a step each 50 ms.
+    let l = run(&start, &actions, 420);
+    assert_eq!(glass(&l), (0, 5));
+}
+
+#[test]
+fn one_panel_serves_the_computers_turns_and_its_step_changes_the_crest() {
+    // `MCL-STUB-224` lifted (0x415F3E; the step 0x4536F0): the next computer's turn builds no panel; at
+    // its next step the crest is its own, the glass empty, and the sand goes on. In a server's game
+    // each turn's panel is built anew (message 1016).
+    let (mut start, actions) = seen();
+    start.host = Some(Hosted::default());
+    let mut next = start.turns[0].clone();
+    next.turn.player = 2;
+    if let Status::Turn(status) = &mut next.turn.status {
+        status.crest = 2;
+    }
+    start.turns[0].walks[0].glass = vec![(0, 0), (3, 6)];
+    next.walks[0].glass = vec![(0, 0)];
+    start.turns.insert(1, next);
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let mut panels: Vec<[u32; 3]> = Vec::new();
+    let mut t = 0;
+    while !(l.ai.is_none() && l.next_turn == 3) {
+        t += 1;
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+        if let Some(Status::Turn(TurnStatus {
+            crest, sand, glass, ..
+        })) = l.drawn().kingdom.status
+            && l.ai.is_some()
+            && panels.last() != Some(&[crest, sand, glass])
+        {
+            panels.push([crest, sand, glass]);
+        }
+        assert!(t < 9_000, "the turns never end");
+    }
+    let turned = panels.iter().position(|p| p[0] == 2).unwrap();
+    let ([_, sand, full], [_, on, empty]) = (panels[turned - 1], panels[turned]);
+    let frames = l.rules.other.sand;
+    assert!(sand > 0 && full == 6, "{panels:?}");
+    assert_eq!((on, empty), ((sand + 1) % frames, 0));
+    // A server's.
+    let mut elsewhere = start.clone();
+    elsewhere.host = Some(Hosted {
+        others: true,
+        ..Hosted::default()
+    });
+    elsewhere.turns[1].open = true;
+    elsewhere.turns.truncate(2);
+    let l = run(&elsewhere, &actions, 200);
+    let ai = l.ai.as_ref().unwrap();
+    assert_eq!(
+        (ai.status.crest, ai.status.sand, ai.status.glass),
+        (2, 0, 0)
+    );
+}
+
+#[test]
+fn the_objects_step_as_a_turn_ends_only_where_the_viewer_saw_a_step_in_it() {
+    // R-l6-8 (recorded, `game-ai-boat`'s day 3): a pile taken from beside by a hero who took no step:
+    // its dissolve over, the turn ends with no step of the objects, the deadline passed moved on.
+    let (mut start, actions) = seen();
+    let walk = &mut start.turns[0].walks[0];
+    let beside = Pos { x: 21, y: 24, z: 0 };
+    walk.ends = vec![End {
+        after: 0,
+        taken: vec![(beside, 0, Fade::Killfade)],
+        seen: true,
+        ..End::default()
+    }];
+    walk.steps.clear();
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let mut before = l.steps;
+    let mut t = 0;
+    loop {
+        t += 1;
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+        if t > 160 && l.ai.is_none() {
+            break;
+        }
+        before = l.steps;
+        assert!(t < 2_000, "the turn never ends");
+    }
+    assert!(t > 600, "its dissolve took its time: {t} ms");
+    assert_eq!((l.steps, l.frame_at), (before, t + 180));
+}
+
+#[test]
+fn a_hero_chosen_at_once_takes_the_steps_told_later() {
+    // R-l6-4's second part: where a turn is taken at once (a server's view's), a hero chosen with no
+    // step yet: the steps a graft tells move him, not the hero who walked before him.
+    let (mut start, _) = seen();
+    start.host = Some(Hosted {
+        others: true,
+        ..Hosted::default()
+    });
+    start.turns.truncate(1);
+    start.turns[0].open = true;
+    let hero = start.turns[0].walks[0].hero;
+    let other = (0..start.heroes.len()).find(|&i| i != hero).unwrap();
+    let step = start.turns[0].walks[0].steps[0];
+    let told = Steps {
+        steps: vec![step],
+        ..start.turns[0].walks[0].clone()
+    };
+    let first = Steps {
+        hero: other,
+        ..told.clone()
+    };
+    let still = Steps {
+        steps: Vec::new(),
+        ..told.clone()
+    };
+    start.turns[0].walks = vec![first.clone(), still];
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    l.run(1, &[Action::Key(Hotkey::EndTurn)]).unwrap();
+    l.run(2, &[Action::KeyUp(Hotkey::EndTurn)]).unwrap();
+    assert!(l.ai.is_some() && l.drawn.waiting);
+    assert_eq!(l.index, Some(hero));
+    let mut grown = start.turns[0].clone();
+    grown.walks = vec![first, told];
+    l.grow_turns(3, &[grown]);
+    l.run(3, &[]).unwrap();
+    assert_eq!(l.heroes[hero].at, step.at);
 }

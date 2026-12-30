@@ -227,3 +227,78 @@ fn a_guarded_hut_tells_its_quest_after_its_guard() {
     };
     assert!(own.events.iter().any(given), "{:?}", own.events);
 }
+
+#[test]
+fn a_monster_pursued_after_its_join_was_declined_leaves_its_treasure() {
+    // R-l4-1: its offer to join declined, its flight pursued: the battle is the visit's second answer's, and
+    // leaves what any other does (`monster_flee_offer` 0x4A7998 to `monster_fight` 0x4A6C60).
+    let red = PlayerId::new(0);
+    let answers = |hot: &mut HotSeat<'_>, consent| {
+        let answer = Answer::Offer { consent };
+        assert_eq!(hot.play(red, GameCommand::Answer { answer }).unwrap(), None);
+    };
+    let pursued = |hot: &mut HotSeat<'_>| {
+        answers(hot, Consent::Decline);
+        let Some(Decision::Offer { offer }) = hot.decision(red) else {
+            panic!("its flight's offer: {:?}", hot.decision(red));
+        };
+        assert!(matches!(offer.kind, OfferKind::Pursue {}));
+        answers(hot, Consent::Accept);
+        beaten(hot, "pursued");
+        replied(hot, red);
+    };
+    let monster = "{ def = \"AVWpeas.def\", at = [5, 4], monster = { count = 10, disposition = 0, \
+        treasure = { artifact = 7, resources = [5, 0, 0, 0, 0, 0, 0] } } }";
+    let (visits, open) = visits_through("pursued", monster, &[PEASANTS], pursued);
+    assert_eq!(open, None);
+    let [visit] = &visits[..] else {
+        panic!("one visit: {visits:?}");
+    };
+    assert_eq!(visit.answers.len(), 2);
+    assert!(visits::answer_fight(visit, 0).is_none() && visits::answer_fight(visit, 1).is_some());
+    let Some(Spoils::Monster(treasure)) = visits::spoils(visit, [54, 139]) else {
+        panic!("its treasure");
+    };
+    assert_eq!((treasure.artifact, treasure.resources[0]), (Some(7), 5));
+}
+
+/// What the view lays out of the second answer of `red`'s visit in `hot` (`crate::paint::live_reply`): the
+/// battle's own and its treasure's boxes (skipped without the installation).
+fn replied(hot: &mut HotSeat<'_>, red: PlayerId) {
+    let install = crate::files::default_install();
+    if !install.join("Data").exists() {
+        return;
+    }
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let dir = crate::files::default_map();
+    let mut tables = crate::files::load_tables(&dir).unwrap();
+    let layout = crate::files::load_layout(&dir).unwrap();
+    let bytes = crate::files::read_archives(&install).unwrap();
+    let archives = crate::files::parse_archives(&bytes).unwrap();
+    tables.texts = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+    let templates = crate::files::templates(&archives).unwrap();
+    let assets = crate::paint::Assets {
+        tables: &tables,
+        layout: &layout,
+        archives: &archives,
+        templates: &templates,
+        bugs: h3_render::Bugs::default(),
+    };
+    let (record, live) = hot.since(red, None).unwrap();
+    let (mut setup, _) =
+        crate::paint::for_live(&assets, (record, &rules, live), "pursued".to_owned()).unwrap();
+    let hover = setup.start.hover.clone().unwrap();
+    let (record, live) = hot.since(red, None).unwrap();
+    let asked = (record, &rules, live);
+    let reply = crate::paint::live_reply(
+        &mut setup.painter,
+        asked,
+        (&hover, 0, 1),
+        "pursued".to_owned(),
+    )
+    .unwrap()
+    .unwrap();
+    assert!(reply.fight.is_some_and(|f| f.wake.again));
+    assert_eq!((reply.boxes.len(), reply.prize), (2, Some(7)));
+    assert_eq!(reply.gain.resources[0], 5);
+}

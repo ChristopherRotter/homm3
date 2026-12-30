@@ -278,7 +278,13 @@ impl<'r> Table<'r> {
                 self.side_played(player, h3_protocol::map::command(choice), told)?
             }
             (Actor::Player(player), command) => {
-                let (before, turn) = (told.len(), self.shown(player));
+                let (before, mut turn) = (told.len(), self.shown(player));
+                if let Some(turn) = &mut turn {
+                    turn.garrison = matches!(
+                        command,
+                        h3_game::GameCommand::Town(h3_game::TownCommand::Heroes { .. })
+                    );
+                }
                 let refused = self.play(player, None, wire_of(&command), told)?.err();
                 if let Some(turn) = turn.map(|turn| self.stepped(turn))
                     && turn != HostTurn::default()
