@@ -6,7 +6,7 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 
 **E27, the game shell: done** (2026-12-04, M5 T7; `docs/epics/E27-game-shell.md`, its open
 threads in "Placed at the closure"). **Next: E28 M1** (from T2 or T3 on), **E32 M1** beside it or after
-it, and what remains of **E22 M4**; E29 M2 (below; M1 closed
+it, and what remains of **E22 M4**; E29 M2 (below; T2 done
 2026-12-29) after E24's last task. The original files: stage them from the user's `original-data/` (one large
 file per staging call; the user's computer must be online; the HANDOFF's list); never from the
 installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p
@@ -43,9 +43,12 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 **E29 M2 — The layouts at HD's sizes** (`docs/epics/E29-hd-mod.md`, "M2": each task's scope, dependencies and acceptance; the
 facts: `docs/rules/surveys/E29-hd.md` §3; no new sounds):
 
-- **T1 — The size a value.** Status: `waiting` (for E24's last task, `map-client-sub1`; E29 decision 10).
-- **T2 — Ours beside HD's** (the harness alone). Needs the user's files, `original-data/hd/` among them. Status: `waiting` (as T1).
-- **T3 — The full-screen class**, **T4 — The battle**, **T7 — HD's art**, **T8 — The closure.** Depend on: T1, T2. The
+- **T0 — `drawn`'s in-play recipes recorded again:** the inbox's entry of 2026-12-29 (the map client's integrator: 20 recipes, each with its cause; T2 found
+  the same 20). *Acceptance:* as recorded, and exact where it was: the base of T1's acceptance. Needs the user's files. Status: `waiting` (what is
+  left of E24's last task moves play again).
+- **T1 — The size a value.** Status: `waiting` (for E24's last task, `map-client-sub1`; E29 decision 10), then after T0. Its `--size` ends
+  `h3shell.py`'s leaving out of the larger sizes (`drawn_command`).
+- **T3 — The full-screen class**, **T4 — The battle**, **T7 — HD's art**, **T8 — The closure.** Depend on: T1. The
   map-client lane's T5 and T6 (its inbox) after T3.
 
 **From the inbox sweep of 2026-12-28** (each stands alone; the entries they come from are in the archive's first

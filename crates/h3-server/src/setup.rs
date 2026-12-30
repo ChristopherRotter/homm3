@@ -19,12 +19,14 @@
 //! **The load mode** (E24 M8, the second look; §8.63): the host's selection is looked up among the
 //! server's saves ([`Prepared::select`]), and its Load makes the loaded game on this thread
 //! ([`Prepared::load`]: the save's lines re-run), which then becomes its as at a Begin; a save that
-//! does not load leaves the setup as it was.
+//! does not load leaves the setup as it was. The registry hears of which games its host's list holds
+//! saves ([`Prepared::loads`]; the third look, §8.70), so that a game nobody is in and the lobby that
+//! goes on from it are not listed side by side.
 //!
 //! *Provisional* (T7b1): a drain ends a game in setup as a waiting game (it would begin a game the
 //! draining server takes no more); `setup_ms` counted from the thread's start.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use h3_protocol::codec;
@@ -71,6 +73,8 @@ pub(crate) struct Prepared {
     lifetime: Duration,
     /// The save the host selected in the load mode (E24 M8, the second look): its id and key.
     save: Option<(String, String)>,
+    /// The games whose saves its host opened with their keys (E24 M8, the third look).
+    opened: BTreeSet<u32>,
 }
 
 /// A whole game a setup became, and each coloured slot's connection with its player.
@@ -85,6 +89,7 @@ impl Prepared {
             setup,
             lifetime: Duration::from_millis(setup_ms),
             save: None,
+            opened: BTreeSet::new(),
         }
     }
 
@@ -162,7 +167,13 @@ impl Prepared {
                             }
                             Err(reason) => out.push(refused(conn, reason)),
                         },
-                        message => self.setup.handle(conn, message, &mut out),
+                        message => {
+                            let lists = matches!(message, ClientMessage::SetupMaps { .. });
+                            self.setup.handle(conn, message, &mut out);
+                            if lists {
+                                self.loads(registry);
+                            }
+                        }
                     }
                     left = (!self.setup.holds(conn)).then_some((conn, k));
                 }
@@ -234,7 +245,23 @@ impl Prepared {
         let heroes = heroes.map_err(loading::unreadable(self.game))?;
         self.setup.select_save(entry, (mark.summary, heroes), out);
         self.save = Some(save);
+        if self.opened.insert(mark.game) {
+            self.loads(registry);
+        }
         Ok(())
+    }
+
+    /// The registry told of which games the lobby holds saves: those of its host's list this server
+    /// keeps (what the list says of one its host alone was told: [`Saves::listed`]), and those
+    /// selected with their keys, an automatic save among them whose list's entry is older than the
+    /// save. So the list of games does not change with what the host looks through.
+    ///
+    /// [`Saves::listed`]: crate::saves::Saves::listed
+    fn loads(&self, registry: &Shared) {
+        let saves = lock(registry).saves();
+        let mut games = saves.listed(&self.setup.saves());
+        games.extend(&self.opened);
+        lock(registry).loading(self.game, games);
     }
 
     /// The whole game that goes on from the selected save with the setup's slots (E24 M8, the second

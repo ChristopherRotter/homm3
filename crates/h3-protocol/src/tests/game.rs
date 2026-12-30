@@ -914,7 +914,7 @@ fn decision_back(d: &Decision) -> DecisionView {
                         creature: Handle::from_raw(*creature),
                         count_word: *count_word,
                     },
-                    // Its map's own text the session's alone (v172).
+                    // Its map's own text the session's alone (v173).
                     OfferKind::Quest {
                         text: _,
                         experience: _,

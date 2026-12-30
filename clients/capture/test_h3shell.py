@@ -1,6 +1,7 @@
 """Checks of h3shell.py's parts that need no game, no Wine and no display (E27 M1 T2). From
 clients/capture/: `python3 -m unittest test_h3shell` (numpy, as the harness)."""
 
+import gzip
 import re
 import tempfile
 
@@ -190,7 +191,7 @@ class Kept(unittest.TestCase):
             for step in r["steps"]:
                 self.assertIn(step.split(":")[0], verbs, f"{r['id']}: {step}")
             names = [s.split(":")[1] for s in r["steps"]
-                     if s.split(":")[0] in ("shot", "clip", "clip-until")]
+                     if s.split(":")[0] in ("shot", "box", "clip", "clip-until")]
             self.assertEqual(len(names), len(set(names)), f"{r['id']}: a shot's name twice")
 
     def test_every_verb_is_in_the_steps_doc(self):
@@ -292,8 +293,119 @@ class HdSettings(unittest.TestCase):
         for recipe in h3shell.load_group("hd"):
             with self.subTest(recipe["id"]):
                 self.assertEqual(recipe["exe"], h3drive.HD_EXE)
-                self.assertEqual(recipe["size"], "1024x768")
-                self.assertNotEqual("maps" in recipe, "situation" in recipe)
+                self.assertIn(recipe["size"], ("800x600", "1024x768", "1180x664", "1920x1080"))
+                given = [k for k in ("maps", "situation", "map_situation") if k in recipe]
+                self.assertEqual(len(given), 1, given)
+
+    def test_the_extras_are_off_unless_a_recipe_wants_them(self):
+        # Every key HD's defaults know (`hd_settings` refuses another), the switch off or as it is.
+        text = "\r\n".join(f"<{k}> = 1" for k in h3shell.HD_EXTRAS_OFF)
+        out = h3shell.hd_settings(text, h3shell.HD_EXTRAS_OFF)
+        self.assertEqual(out.count(" = 0"), len(h3shell.HD_EXTRAS_OFF))
+        self.assertFalse(set(h3shell.HD_EXTRAS_OFF) & set(h3shell.HD_SETTINGS))
+
+
+class Sizes(unittest.TestCase):
+    """A recipe at several sizes, its points placed by what they stand on (E29 M2 T2; the rules
+    and the numbers: docs/rules/surveys/E29-hd.md, section 3)."""
+
+    def test_every_anchor_is_the_original_s_place_at_the_original_s_size(self):
+        for kind in ("", "c", "b", "g", "r", "h"):
+            self.assertEqual(h3shell.anchor(kind, (800, 600)), (0, 0), kind)
+        with self.assertRaisesRegex(ValueError, "no anchor `q`"):
+            h3shell.anchor("q", (800, 600))
+
+    def test_the_survey_s_places(self):
+        at = {(1024, 768): {"c": (112, 84), "b": (112, 64), "g": (80, 60), "r": (224, 0),
+                            "h": (96, 64)},
+              (1180, 664): {"c": (190, 32), "b": (190, 12), "g": (154, 12), "r": (380, 0),
+                            "h": (192, 32)},
+              (1920, 1080): {"c": (560, 240), "b": (560, 220), "g": (500, 207), "r": (1120, 0),
+                             "h": (544, 224)}}
+        for size, places in at.items():
+            for kind, place in places.items():
+                self.assertEqual(h3shell.anchor(kind, size), place, f"{kind} at {size}")
+        # Below the threshold the battle's window is the original's, centred.
+        self.assertEqual(h3shell.anchor("b", (1024, 663)), h3shell.anchor("c", (1024, 663)))
+
+    def test_a_step_s_point_or_box_is_placed_and_nothing_else(self):
+        size = (1024, 768)
+        for step, there in (("click:c643,75", "click:755,159"), ("move:560,40", "move:560,40"),
+                            ("click-wait:c497,553:3000", "click-wait:609,637:3000"),
+                            ("mask:r679,228,743,292", "mask:903,228,967,292"),
+                            ("box:hero:c64,7,736,593", "box:hero:176,91,848,677"),
+                            ("click:h208,280", "click:304,344"), ("step:200:50", "step:200:50"),
+                            ("shot:c1", "shot:c1"), ("up", "up"), ("unmask", "unmask")):
+            self.assertEqual(h3shell.placed(step, size), there)
+        for step in ("click:c643", "move:c1,2,3", "click:C1,2", "mask:"):
+            with self.assertRaises(ValueError, msg=step):
+                h3shell.placed(step, size)
+
+    def test_a_recipe_stands_for_one_a_size(self):
+        recipe = {"id": "a", "group": "g", "sizes": ["800x600", "1180x664"],
+                  "steps": ["click:c1,2", "tall:mask:r0,0,1,1", "shot:s"]}
+        small, tall = h3shell.sized(recipe)
+        self.assertEqual((small["id"], small["size"], small["base"]), ("a@800x600", "800x600", "a"))
+        self.assertEqual(small["steps"], ["click:1,2", "shot:s"])
+        self.assertEqual(tall["steps"], ["click:191,34", "mask:380,0,381,1", "shot:s"])
+        self.assertNotIn("sizes", tall)
+        for only, found in ((None, True), ({"a"}, True), ({"a@1180x664"}, True),
+                            ({"a@800x600"}, False), ({"b"}, False)):
+            self.assertEqual(h3shell.chosen(tall, only, None), found, only)
+        self.assertFalse(h3shell.chosen(tall, None, ["other"]))
+        plain = {"id": "b", "group": "g", "steps": []}
+        self.assertEqual(h3shell.sized(plain), [plain])
+
+    def test_a_box_is_cut_with_its_masks(self):
+        pix = np.arange(12, dtype=np.uint16).reshape(3, 4) + 1
+        cut = h3shell.boxed(pix, (1, 0, 3, 2), [(2, 1, 4, 3)])
+        self.assertEqual(cut.tolist(), [[2, 3], [6, 0]])
+        self.assertEqual(pix[1, 2], 7)
+        with self.assertRaisesRegex(ValueError, "leaves the 4 x 3 screen"):
+            h3shell.boxed(pix, (1, 0, 5, 2))
+        self.assertEqual(h3shell.shot_boxes(["shot:a", "box:b:1,2,3,4"]), {"b": (1, 2, 3, 4)})
+        self.assertEqual(h3shell.shot_masks(["mask:0,0,1,1", "box:b:1,2,3,4"]), {"b": [(0, 0, 1, 1)]})
+
+    def test_hd_only_moves_a_box_s_window_between_its_sizes(self):
+        kept = h3shell.read_kept("hd")
+        boxes = {}
+        for recipe in h3shell.load_group("hd"):
+            for name in h3shell.shot_boxes(recipe["steps"]):
+                line = kept[(recipe["id"], name)]
+                if recipe["size"] != "800x600":
+                    boxes.setdefault(name, set()).add(line.split()[-1])
+        self.assertTrue(boxes)
+        for name, digests in boxes.items():
+            self.assertEqual(len(digests), 1, f"{name}: {digests}")
+
+    def test_a_viewer_s_install_has_the_recipe_s_map_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            staged = Path(tmp) / "install"
+            (staged / "Maps").mkdir(parents=True)
+            (staged / "Maps" / "Other.h3m").write_bytes(b"other")
+            (staged / "Heroes3.exe").write_bytes(b"exe")
+            own = Path(tmp) / "situation.h3m"
+            own.write_bytes(b"own")
+            with mock.patch.object(h3shell, "SHIPPED_MAPS", staged / "Maps"):
+                made = h3shell.viewer_install(own, Path(tmp) / "viewer")
+            self.assertEqual([p.name for p in (made / "Maps").iterdir()], ["situation.h3m"])
+            self.assertEqual((made / "Heroes3.exe").read_bytes(), b"exe")
+            self.assertEqual((staged / "Maps" / "Other.h3m").read_bytes(), b"other")
+
+    def test_a_recipe_s_own_map_is_compressed_alike_each_time(self):
+        def view(args):
+            Path(args[args.index("--out") + 1]).write_bytes(b"a plain map")
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(h3drive, "view", side_effect=view) as made:
+            recipe = {"map_situation": "hd.toml"}
+            first = h3shell.situation_map(recipe, Path(tmp)).read_bytes()
+            self.assertEqual(first, h3shell.situation_map(recipe, Path(tmp)).read_bytes())
+            self.assertEqual(gzip.decompress(first), b"a plain map")
+            self.assertEqual(made.call_args.args[0][0], str(h3shell.H3MAPVIEW))
+            h3shell.situation_map({"situation": "grass.toml"}, Path(tmp))
+            self.assertIn("h3-view", made.call_args.args[0][0])
+
 
 if __name__ == "__main__":
     unittest.main()

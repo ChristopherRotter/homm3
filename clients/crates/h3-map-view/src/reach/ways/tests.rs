@@ -1,9 +1,9 @@
-//! The host's ways (E24 M8, design-m8 §8.62): the engine's route as a click shows it, and the ways
+//! The host's ways (E24 M8, design-m8 §8.62, §8.70): the engine's as a click shows them, and which are
 //! known at a millisecond.
 
 use alloc::vec;
 
-use h3_protocol::wire::game::Pos as WirePos;
+use h3_protocol::wire::game::{Pos as WirePos, WaysWriter};
 
 use super::*;
 
@@ -15,30 +15,40 @@ fn table() -> Vec<u8> {
     table
 }
 
-fn route(steps: &[u8], days: &[u32]) -> Route {
-    Route {
-        origin: WirePos {
-            x: 13,
-            y: 12,
-            level: 0,
-        },
-        steps: steps.to_vec(),
-        days: days.to_vec(),
+/// The ways from (13, 12): `steps`, each after the one at a place, its direction, its days more and
+/// whether a way ends there.
+fn told(steps: &[(usize, (u8, u32, bool))]) -> Told {
+    let mut writer = WaysWriter::new();
+    for &(from, step) in steps {
+        writer.step(from, step);
     }
+    writer.done(WirePos {
+        x: 13,
+        y: 12,
+        level: 1,
+    })
 }
 
-fn at(x: u8, y: u8) -> Pos {
-    Pos { x, y, z: 0 }
+const fn at(x: u8, y: u8) -> Pos {
+    Pos { x, y, z: 1 }
 }
 
 #[test]
 fn a_later_day_s_steps_are_red_and_the_last_one_s_day_the_cursor_s() {
-    let way = Way::of(&route(&[2, 2, 3], &[0, 1, 2]), &table()).unwrap();
+    // East today, east tomorrow, then south-east or east a day later; a way of its own to the first.
+    let steps = [
+        (0, (2, 0, true)),
+        (1, (2, 1, false)),
+        (2, (2, 1, true)),
+        (2, (3, 1, true)),
+    ];
+    let field = Field::of(&told(&steps), &table()).unwrap();
     let arrow = |x, y, arrow| Arrow {
         at: at(x, y),
         arrow,
     };
     let red = GREEN;
+    let way = field.way(at(16, 13)).unwrap().unwrap();
     assert_eq!(
         way.arrows,
         [
@@ -47,24 +57,49 @@ fn a_later_day_s_steps_are_red_and_the_last_one_s_day_the_cursor_s() {
             arrow(16, 13, 1 + red)
         ]
     );
-    assert_eq!(way.days, 2);
+    assert_eq!((way.days, field.days(at(16, 13))), (2, Some(Some(2))));
+    let near = field.way(at(14, 12)).unwrap().unwrap();
+    assert_eq!((near.arrows, near.days), (vec![arrow(14, 12, 1)], 0));
+    // A tile passed alone, one not reached, one of the other level.
+    let surface = Pos { z: 0, ..at(14, 12) };
+    for to in [at(15, 12), at(13, 12), surface] {
+        assert_eq!(
+            (field.days(to), field.way(to)),
+            (Some(None), Some(None)),
+            "{to:?}"
+        );
+    }
+    // A trace of some: those as they were, reached or not, of the others nothing; its steps theirs.
+    let looked = [at(16, 13), at(15, 12)];
+    let trace = field.trace(looked.iter().map(|to| (to.x, to.y)).collect());
+    for to in looked {
+        assert_eq!(
+            (trace.days(to), trace.way(to)),
+            (field.days(to), field.way(to))
+        );
+    }
+    for to in [at(14, 12), at(16, 12), at(13, 12)] {
+        assert_eq!((trace.days(to), trace.way(to)), (None, None), "{to:?}");
+    }
+    assert_eq!((field.steps.len(), trace.steps.len()), (4, 3));
 }
 
 #[test]
-fn a_route_that_does_not_read_is_no_way() {
-    // Days missing, no step, a tile past the map's 256 columns.
-    assert_eq!(Way::of(&route(&[2], &[]), &table()), None);
-    assert_eq!(Way::of(&route(&[], &[]), &table()), None);
-    let mut far = route(&[2], &[0]);
-    far.origin.x = 255;
-    assert_eq!(Way::of(&far, &table()), None);
-    far.origin.x = 256;
-    assert_eq!(Way::of(&far, &table()), None);
-    // Its hero's alone, one step west of there back on it.
-    far.steps = vec![6];
-    assert_eq!(Way::of(&far, &table()), None);
-    // An arrow the table lacks.
-    assert_eq!(Way::of(&route(&[2, 2], &[0, 0]), &[]), None);
+fn ways_that_do_not_read_are_none() {
+    let mut ways = told(&[(0, (2, 0, true))]);
+    ways.steps.push('!');
+    assert_eq!(Field::of(&ways, &table()), None);
+    // Past the map's 256 columns: a step's tile, the hero's own.
+    let far = |x, direction| {
+        let mut ways = told(&[(0, (direction, 0, true))]);
+        ways.origin.x = x;
+        Field::of(&ways, &table())
+    };
+    assert_eq!(far(255, 2), None);
+    assert_eq!(far(256, 6), None);
+    // An arrow the table lacks: no way there.
+    let east = told(&[(0, (2, 0, false)), (1, (2, 0, true))]);
+    assert_eq!(Field::of(&east, &[]).unwrap().way(at(15, 12)), Some(None));
 }
 
 fn stand(walks: usize) -> Stand {
@@ -77,63 +112,96 @@ fn stand(walks: usize) -> Stand {
     }
 }
 
-fn given(at: u32, walks: usize, to: Pos, days: Option<u32>) -> WayGiven {
-    let stand = stand(walks);
-    let way = days.map(|days| {
-        Arc::new(Way {
-            arrows: Vec::new(),
-            days,
-        })
-    });
-    WayGiven {
-        asked: WayAsked { at, stand, to },
-        way,
+/// The ways from the stand after `walks` walks known from `at` on, one way east that many `days` off.
+fn given(at: u32, walks: usize, days: Option<u32>) -> WaysGiven {
+    let field = |days| Field::of(&told(&[(0, (2, days, true))]), &table()).unwrap();
+    WaysGiven {
+        asked: WaysAsked {
+            at,
+            stand: stand(walks),
+        },
+        ways: days.map(|days| Arc::new(field(days))),
     }
 }
 
+/// What is known then: the days of the one way, none too where the game told none or a trace does not
+/// know of it.
+fn days(ways: &Ways, now: u32, walks: usize) -> Option<Option<u32>> {
+    let known = ways.known(now, stand(walks));
+    known.map(|ways| ways.and_then(|ways| ways.days(at(14, 12)).flatten()))
+}
+
+/// The one way looked at from the stands after so many walks.
+fn looks(walks: &[usize]) -> Looks {
+    let mut looks = Looks::default();
+    for &walks in walks {
+        for _ in 0..2 {
+            looks.add(stand(walks), (14, 12));
+        }
+    }
+    looks
+}
+
 #[test]
-fn a_way_is_known_from_its_millisecond_on_where_the_hero_stood() {
-    let mut ways = Ways::default();
-    ways.give(given(5, 0, at(3, 3), Some(1)));
-    ways.give(given(9, 0, at(4, 4), None));
-    // One told late takes its place by its time.
-    ways.give(given(7, 0, at(5, 5), Some(2)));
-    let days = |now, walks, to| {
-        ways.known(now, stand(walks), to)
-            .map(|way| way.map(|w| w.days))
-    };
-    assert_eq!(days(4, 0, at(3, 3)), None);
-    assert_eq!(days(5, 0, at(3, 3)), Some(Some(1)));
-    assert_eq!(days(9, 0, at(3, 3)), Some(Some(1)));
+fn a_stand_s_ways_are_known_from_their_millisecond_on() {
+    let (mut ways, mut looks) = (Ways::default(), looks(&[0, 2]));
+    ways.give(given(5, 0, Some(1)), &mut looks);
+    ways.give(given(9, 1, None), &mut looks);
+    // Told late they take their place by their time.
+    ways.give(given(7, 2, Some(2)), &mut looks);
     assert_eq!(
-        (days(8, 0, at(4, 4)), days(9, 0, at(4, 4))),
-        (None, Some(None))
+        (days(&ways, 4, 0), days(&ways, 5, 0)),
+        (None, Some(Some(1)))
     );
-    assert_eq!(days(9, 0, at(5, 5)), Some(Some(2)));
-    assert_eq!(days(9, 1, at(3, 3)), None);
+    assert_eq!((days(&ways, 8, 1), days(&ways, 9, 1)), (None, Some(None)));
+    assert_eq!(days(&ways, 9, 0), Some(Some(1)));
+    assert_eq!(days(&ways, 7, 2), Some(Some(2)));
+    assert_eq!(days(&ways, 9, 3), None);
     assert!(ways.came(7) && !ways.came(8));
+    // Told again: as it was, nothing of it forgotten.
+    let before = ways.clone();
+    ways.give(given(12, 0, Some(5)), &mut looks);
+    assert_eq!(ways, before);
+    assert!(ways.told(stand(1)) && !ways.told(stand(3)));
 }
 
 #[test]
-fn two_stands_in_one_millisecond_each_know_their_way() {
-    // A window's close asks before its answer and after it (E24 M7's join: each way given unsaid the
-    // other's, and the view asked for ever); from the next millisecond on the last one's alone.
-    let mut ways = Ways::default();
-    ways.give(given(11, 1, at(3, 3), Some(3)));
-    ways.give(given(11, 2, at(3, 3), Some(4)));
-    let known = |now, walks| ways.known(now, stand(walks), at(3, 3));
-    let days = |now, walks| known(now, walks).flatten().map(|w| w.days);
-    assert_eq!((days(11, 1), days(11, 2)), (Some(3), Some(4)));
-    assert_eq!((days(12, 1), days(12, 2)), (None, Some(4)));
-    assert_eq!(known(11, 0), None);
-}
-
-#[test]
-fn the_oldest_ways_are_forgotten() {
-    let mut ways = Ways::default();
-    for t in 0..=u32::try_from(KEPT).unwrap() {
-        ways.give(given(t, 0, at(0, 0), Some(t)));
+fn two_stands_in_one_millisecond_each_know_their_ways() {
+    // A window's close asks before its answer and after it (E24 M7's join).
+    let (mut ways, mut looks) = (Ways::default(), looks(&[1, 2]));
+    ways.give(given(11, 1, Some(3)), &mut looks);
+    ways.give(given(11, 2, Some(4)), &mut looks);
+    for now in [11, 12] {
+        assert_eq!(days(&ways, now, 1), Some(Some(3)));
+        assert_eq!(days(&ways, now, 2), Some(Some(4)));
     }
-    assert_eq!(ways.0.len(), KEPT / 2 + 1);
-    assert_eq!(ways.0[0].asked.at, 256);
+    assert_eq!(days(&ways, 11, 0), None);
+}
+
+#[test]
+fn of_each_hero_the_last_stand_s_ways_alone_are_whole() {
+    let (mut ways, mut looks) = (Ways::default(), looks(&[1]));
+    let mut other = given(1, 7, Some(9));
+    other.asked.stand.hero = 3;
+    ways.give(other.clone(), &mut looks);
+    for walks in 0..5 {
+        let t = u32::try_from(walks).unwrap() + 2;
+        ways.give(given(t, walks, Some(t)), &mut looks);
+        let whole = ways.0.iter().filter(|w| {
+            let field = w.ways.as_ref().unwrap();
+            field.traced.is_none()
+        });
+        assert_eq!(whole.count(), 2, "one a hero");
+        assert!(!ways.traced(stand(walks)) && !ways.traced(other.asked.stand));
+        assert_eq!(days(&ways, 9, walks), Some(Some(t)));
+    }
+    // What was looked at of one before, and nothing else.
+    assert!((0..4).all(|walks| ways.traced(stand(walks))));
+    assert_eq!(
+        (days(&ways, 9, 1), days(&ways, 9, 2)),
+        (Some(Some(3)), Some(None))
+    );
+    let steps = |k: usize| ways.0[k].ways.as_ref().unwrap().steps.len();
+    assert_eq!([1, 2, 3].map(steps), [0, 1, 0]);
+    assert_eq!(looks, Looks::default());
 }

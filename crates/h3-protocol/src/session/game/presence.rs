@@ -46,7 +46,8 @@ pub(super) struct Presence {
 impl GameSession<'_> {
     /// Tells each seat a connection holds what it was not told yet of the other seats of the
     /// running game: each away (`SeatAway`), each it was told away and is held again (`SeatBack`),
-    /// and the host's role once it passed on (`GameHost`). A game of connections' host calls it
+    /// and the host's role once it passed on (`GameHost`); then who saved the game
+    /// ([`super::saving`]). A game of connections' host calls it
     /// after each of its steps, once the step's frames are in `out`; nothing is told before the
     /// start and after its end, nor in-process, where the host holds every
     /// seat.
@@ -89,6 +90,11 @@ impl GameSession<'_> {
                 out.push(reply(conn, &ServerMessage::GameHost { player }));
             }
             told.host = host;
+            let saved = core::mem::take(&mut self.viewers[to.index()].saved);
+            out.extend(saved.into_iter().map(|player| {
+                let player = player.raw();
+                reply(conn, &ServerMessage::GameSavedBy { player })
+            }));
         }
     }
 

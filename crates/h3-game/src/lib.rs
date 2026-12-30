@@ -167,8 +167,8 @@ pub use held::{
 };
 pub use legal::{
     cast_target_refusal, default_answer, hire_range, legal_cast_targets, legal_commands,
-    legal_management, legal_moves, legal_route, legal_town_management, monster_glance, split_range,
-    tile_glance,
+    legal_management, legal_moves, legal_route, legal_town_management, legal_ways, monster_glance,
+    split_range, tile_glance,
 };
 pub use looks::{Biographies, HeroLook, HeroLooks, biography};
 pub use manage::{MOST_HELD_STEPS, Manage, ManageError, MeetingPart};

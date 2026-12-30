@@ -205,7 +205,7 @@ second before the input; a popup told as the screen shows the map, not as the se
 
 **2026-12-29, L4** (one builder, `map-client/e24-last-l4`; design §9.40 to §9.45). `MCL-STUB-12`, `-14`, `-20`, `-22`, `-26`,
 `-155` and `CLT-STUB-22` lifted, `-125` narrowed to a record's battle, `-163` new. `cross-lane`: `h3-game`
-(`GameEvent::VisitResumed`), `h3-protocol` (v172), `h3-adventure` (a treasure's artifact with no room told). No state hash, replay or
+(`GameEvent::VisitResumed`), `h3-protocol` (v173), `h3-adventure` (a treasure's artifact with no room told). No state hash, replay or
 map-import version changed.
 
 - **Read:** `battle_end` 0x477470 and `adventure_battle` 0x4AE2F8 to 0x4AE940 whole for their order (§9.40); `battle_aftermath`,
@@ -333,7 +333,7 @@ TWN-VEW-009.
 
 2026-12-29, builder `l2`, branch `map-client/e24-last-l6`, `cross-lane` (engine, wire, their tests). Design:
 [`E24-design-last.md`](E24-design-last.md) §9.60 to §9.62. MCL-Q43 (a), MCL-Q44 (a), MCL-Q45 (a) and MCL-Q46 (a) built,
-`MCL-STUB-88` lifted. Protocol **v172**'s entry (one for the second pull request); no state hash, no replay, no map import moved.
+`MCL-STUB-88` lifted. Protocol **v173**'s entry (one for the second pull request); no state hash, no replay, no map import moved.
 Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `docs/06-security.md` follows.
 
 - **Read:** `ai_hero_turn` 0x5261F0 for its calls that draw, `hero_move_step` 0x4805E0's sight test (0x4806EA, 0x48070D), its lift
@@ -499,7 +499,7 @@ E18):
 - **Read whole:** 0x567290, its rows 0x5693A0, its flags 0x5698C0, its procedure 0x5699C0, the victory's and the loss's
   words 0x5139E0, 0x513800.
 - **The engine** (GAM-SCN-001, `h3_game::scenario`): each player's faction and first hero as begun (kept from the build, not
-  hashed), the towns, the heroes and the monster the conditions name. **The wire:** protocol v172, `GameQuery::Scenario` with the map's header.
+  hashed), the towns, the heroes and the monster the conditions name. **The wire:** protocol v173, `GameQuery::Scenario` with the map's header.
 - **The client:** `h3_view::shell::scenario`'s in-play mode (`informing`), its facts and words
   (`h3_map_view::scenario_information`), lent by the shell as Save's screen (`Dialogs::information`).
 - **Recorded** (`clients/capture/shell/information.toml`, group `information`): the hot seat's window with its popups, its presses
@@ -591,7 +591,7 @@ E18):
 
 ### L9b — The visits of the quest objects and the borders
 
-(2026-12-29, builder `l9`; design-last §9.96 to §9.98; protocol v172, `cross-lane`.)
+(2026-12-29, builder `l9`; design-last §9.96 to §9.98; protocol v173, `cross-lane`.)
 
 - **Read:** `seer_hut_visit` 0x573670 and `quest_guard_visit` 0x572B60 with all they call: the nine quest types' five
   methods, their texts and pictures, the rewards' pictures and gifts, `message_box_pictures` 0x4F7690, the borders' branches of
@@ -867,7 +867,7 @@ L1, L2, L3, L5, L7, L8, L9 and L10, each reviewed by a second agent, joined on `
 
 L4, L6, L11, L12, the second halves of L5, L8 and L9 and the reviews' findings, joined on `map-client/e24-last-b`; an integrator's record.
 
-- **Versions:** protocol **v172**, one entry (L4, L5b, L6, L8b, L9b; the builders' texts said v170 or v171); the computer's policy v46 (L5b's requests and placed artifacts, L9b's
+- **Versions:** protocol **v173**, one entry (L4, L5b, L6, L8b, L9b; the builders' texts said v170 or v171); the computer's policy v46 (L5b's requests and placed artifacts, L9b's
   visited huts in one step), its memory v27; replay format 47 (the header line of the 189 adventure goldens, no hash moved); game state hash v52 and map import v45 unchanged.
 - **Decided at the join:** the first day's boxes wait for the own turn's start (L6), but in Replay Opponent Turn's view they open at once (L8b); the pickup's sound a recording drew
   (L9b, `sequence::Drew`) holds for the raised creatures' box too (L4, `Loop::pickup_pick`); a visit that goes on (L4) carries L9b's errand and L12's decision; each end of a computer's
