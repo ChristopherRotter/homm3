@@ -585,9 +585,14 @@ E18):
   waits and count the frames.
 - **After M8's third look** (design-m8 §8.69): the host's loop of the others alone shows a server's and a hot seat's turns as that look's
   replay does, battles and fades too, a single game's as the original's records (`reach::Hosted::humans`, read by `Loop::plainly`).
-- **Left**, on the next build: `information` drawn again (the marks and the name have a new source); `information.window.sh` and
-  `information.online.window.sh` whole (Blue's seat taken again in Red's turn is new in it); `load.online.window.sh` (each record whole
-  after a load in the setup).
+- **On the final binaries** (2026-12-30; `drawn` on 1586da26a, the games on b61ac6022): `drawn --group information` 16 of 16 recipes as
+  recorded, all 30 pictures the original's. `information.window.sh` whole: the loaded game's replay shows Blue's two steps, then the
+  map as it stood, the still before it and after it the same. `information.online.window.sh` whole: Red's replay after the server's
+  restart, and Blue's of Red's whole turn, whose first step lay before his window came back; each view's frames read back exact, each
+  record the server's. `load.online.window.sh` whole: a save loaded twice in the setup, each record the server's from its message 1.
+- **Known, small:** the first frame of the host's replay is made with cold pictures, so of two steps' four frames in 200 ms one may be
+  passed over on a busy machine, as the map's own frames are; the games ask for three.
+- **Left:** nothing.
 
 ## L9 — The quest log
 
@@ -659,9 +664,10 @@ E18):
   situations write the treasury and give Red a second hero that stands first in his list.
 - **Played:** `clients/map/games/errands.window.txt` on `errands.toml`: a quest refused, asked again by Space, given its Axe for two
   levels; a guard with the map's own words, passed at level 3; 1 000 gold for ten gems; Archangels without room; a hut without a
-  quest; a tent twice, its guard; a closed gate; the mouse over the first hut with its quest and after it. In a hot seat's
-  window 342 of 342 frames exact, its eight expected lines met; over a server (`visits.online.window.sh errands`) 342 of 342, the
-  seat's record the server's (messages 1 to 126); both on the joined build a3053a116. The record player shows both records whole (R-l9-2: the button as the
+  quest; a tent twice, its guard; a closed gate; a hero whose whole army is asked for, refused, asked again by Space; a quest for
+  skills without a deadline; the mouse over the first hut with its quest and after it. In a hot seat's window 406 of 406 frames
+  exact, its eight expected lines met (binaries of 1586da26a); over a server (`visits.online.window.sh errands`) 401 of 401, the
+  seat's record the server's (messages 1 to 142; the final binaries, b61ac6022). The record player shows both records whole (R-l9-2: the button as the
   log was told, Space's visits among the walks').
 - **Found on the way:** a cast's own number in the status window stayed after a later visit's spell points
   (`Loop::window_mana`); mended for every gain.
@@ -682,9 +688,8 @@ E18):
 - **Questions:** MCL-Q566 and MCL-Q567, both answered (b) by the user the same day, 23:11, "as recommended", and built: the days of a quest
   for skills with a deadline alone in play (`MCL-QUIRK-141`), the engine's own refusals named in our words (`QuestText::Refused`).
   MCL-Q331's second case stays as built.
-- **Left:** no stub. With the next joined build, what the user's answers changed after a3053a116: `quest-skills` drawn again (its digest
-  the same: the comparison keeps the original's), and `errands.window.txt` with its new last part (a hero whose whole army is asked
-  for, a quest for skills without a deadline), in the window and over a server.
+- **Left:** nothing, no stub. After the user's answers `quest-skills` was drawn again with the binaries of 1586da26a: its 11 frames
+  the same, its digest as recorded.
 
 ## L10 — The Kingdom Overview
 
@@ -790,8 +795,11 @@ MCL-Q49, another builder's.)
   `key-enter` against the viewer 0 pixels in 9 frames (its scroll speed is 0, now named in the sequence: the
   recording had it, the viewer took 1); `key-enter-hero` and `gate-arrows` against play (§9.111, §9.118); the drag
   (§9.117); a walk on a road with `road_step_sounds` starts `horse22.wav`, without it `horse02.wav`.
-- **After it:** the map's keys N and L (`MCL-STUB-184` lifted, §9.111), read in the code, no recording. **Left:**
-  `leave.window.txt` played on the next build.
+- **After it:** the map's keys N and L (`MCL-STUB-184` lifted, §9.111), read in the code, no recording.
+- **On the final binaries** (1586da26a and b61ac6022): `leave.window.txt` (N's question closed by Escape, L's taken: play
+  ends in Load), the same with N taken (`NewGame`), both keys nothing in a hot seat; `ally-events.window.txt` with its five
+  commands; `refused.online.window.sh`, both refusals in M8's two boxes, the dialog as it was. Mended for them: `h3play.py`
+  takes `expect` lines after `over`, the refused Host's script the window's new title.
 - **For the epic:** a kept window game that presses Enter where no box is
   open now opens the hero's or the town's screen, as the original.
 
@@ -922,6 +930,9 @@ L4, L6, L11, L12, the second halves of L5, L8 and L9, the reviews' findings and 
   - The pickup's sound a recording drew (L9b, `sequence::Drew`) holds for the raised creatures' box too (L4, `Loop::pickup_pick`); a visit that goes on (L4) carries
     L9b's errand and L12's decision; each end of a computer's walk names its message (L12) beside its dissolves (L6).
   - M8's ways of a hero asked once a stand (§8.70) serve Move Hero with a Castle Gate's old arrows as well (L11, `Loop::move_strayed`).
+- **`battle-garrison` nearer to the original:** a scripted game's other players are computers now (L12's `--humans`, MCL-Q83 (a)), so Auto Combat is enabled in the battle that
+  fades in, as the original's. Recorded three times more under Wine: 0, 0 and 6 207 pixels differ in the dissolve's three frames (1 476, 1 585 and 7 865 before), the same each time, one screen
+  a millisecond off the recorded timeline; what is left is `MCL-STUB-187`. Its digests are recorded anew.
 - **Built twice:** a game the server does not host said in a box (L11, §9.115; M8's close, #1887, §8.71): M8's stays.
 - **Found by the join and its tests:** two pairs of tests shared a map file's name and one deleted the other's; `remote::tests::a_quiet_seat_keeps_its_connection_alive` failed at
   random (its second drain could take the Pong the third waited 60 s for); `opt-blue` (the shell's recipe): a single human's first day's boxes wait for his own turn now, 7 of 7 exact.

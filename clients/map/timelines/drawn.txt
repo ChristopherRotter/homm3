@@ -564,9 +564,9 @@ battle-garrison t00000 3b97df4b958d868b
 battle-garrison t00100 5b7119f4af5fe8e6
 battle-garrison t00150 624e486feee7170e
 battle-garrison t00200 3298e403f8d094b6
-battle-garrison t00250 82f9cf65d8c6f6ae
-battle-garrison t00300 99ea8007c8b14521
-battle-garrison t00350 2d597fe006eb89fd
+battle-garrison t00250 f5bdb6230343e006
+battle-garrison t00300 abc99d1a36021e3b
+battle-garrison t00350 cc877c9851cb3d31
 battle-garrison t00710 3298e403f8d094b6
 battle-garrison t00760 624e486feee7170e
 battle-garrison t00810 a7c2f4b53ab9ed1a

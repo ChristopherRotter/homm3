@@ -13,7 +13,6 @@ key l
 wait 1
 shot load
 key Return
-wait 2
 over
 
 expect the game left by its key: Load
