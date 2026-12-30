@@ -1452,8 +1452,11 @@ town's screen and back to the map, the button: the towns' page where it was left
 - **Play's view opens with its hero lifted** (`Hosted::lifted`), as the turn's start leaves it (`hero_select`
   from 0x40778C and 0x4CCAB4): the first Enter of a game opens the hero's screen, where ours chose the hero
   again. A recording's view, set through the minimap, has the hero put back.
-- **Recorded:** `key-enter` (the hero chosen again twice, the second time with a path shown) and
-  `key-enter-hero` (the hero chosen again, then its screen opened by the key, closed by Escape).
+- **Recorded:** `key-enter` (the hero chosen again twice, the second time with a path shown): ours the same timeline
+  and 0 pixels in its nine frames. `key-enter-hero` (the hero chosen again, then its screen opened by the key,
+  closed by Escape), against play: the map before and after but for the heroes' flags (their step counted from
+  another moment) and the status bar's hint, which play shows again (MCL-Q22 (b)); the screen but for the First Aid
+  Tent the start's roll gave the original's hero (GAM-SET-001).
 - **T, read on the way and built too** (scan code 20, 0x40953D): the player's next town chosen
   (`next_town_find` 0x4BAB40: the first with none selected, else the one after it, round to the first; an
   ally's, in no list of the player's, nothing), with what a click on its slot does: Move Hero disabled, a
@@ -1561,6 +1564,8 @@ town's screen and back to the map, the button: the towns' page where it was left
 | ours before, four times | 52, 33, 56, 21 | 600 to 658 ms |
 | 80 moves 40 ms apart: the original | 78 | 86 ms |
 | the same, ours before, twice | 13, 15 | 653, 713 ms |
+| 10 ms apart, ours now (the joined build, ten jobs besides), twice | 71, 62 | 80, 70 ms |
+| 40 ms apart, ours now | 73 | 102 ms |
 
 - **The original's** loop draws the minimap and the view at every move it finds in its queue and waits for
   nothing (§4.14); ours takes the moves that came since its last pass as one and draws once a pass, so it is
@@ -1584,6 +1589,8 @@ town's screen and back to the map, the button: the towns' page where it was left
   destination clicked, or Move Hero (`Loop::move_strayed`), makes the path from its tile first and walks it, over
   a server once the way is told. The hero stands on the entrance, not lifted
   (`adventure_hero_stop` at the relocation's end), so Space and Enter choose it again.
+- **Against `gate-arrows`, in play:** from the town's close on the map with the arrows left, and after the walk, but
+  for the flag's step, the gold's digit (the start's random bonus) and the hint after the walk (MCL-Q22 (b)).
 - **The visitor. Read** (§7.95): every box of `town_visit_buildings` but the Vortex's, and the Academy's level-up,
   go to the hero's owner human here, in the town's owner's turn too.
 - **Built:** the host lends a hot seat's viewer what the other humans' seats were told of their own heroes by the

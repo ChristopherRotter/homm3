@@ -3577,6 +3577,15 @@ idle-objects t07380 5635663c9a56b42a
 idle-objects t07560 85d5cb71c796da04
 idle-objects t07740 02b12a84e8055674
 idle-objects t07920 4e1cfc724b190675
+key-enter t00000 284fbfaf8e0f70c1
+key-enter t00100 85d141b91ba89aa4
+key-enter t00300 aea4d575ece678db
+key-enter t00500 11de891618988a24
+key-enter t00720 4150a4ef3653dc12
+key-enter t00800 aac808c25c6decea
+key-enter t01080 3237cb84db00c155
+key-enter t01100 a4b102a89bef7bb1
+key-enter t01440 5eb2042d2015b532
 land t00000 240a0feb7d545192
 land t00100 a2349e71e5dd5cdf
 land t00150 2eb29c30050580e9

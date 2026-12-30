@@ -740,11 +740,14 @@ MCL-Q49, another builder's.)
   destination it is, and Move Hero walks once a server told the way; an Academy's level-up opens right after its box,
   before the building's and the rest of the start, an own hero's too (`timeline/learnt.rs`); `ally-events.window.txt`
   one Enter for each box, with what the report must say; `--wait-for-sounds` leaves the file's roads' steps as they are.
-- **Left, for the joined binary:** (1) `key-enter`'s frames against the viewer's, its `-frames.txt` and `drawn.txt` row;
-  `gate-arrows` and `key-enter-hero` against play's frames (`h3play.py against`); (2) `enter.window.txt` and
-  `ally-events.window.txt` played (the second not yet played as it stands now: the lines it expects are reckoned, not
-  seen); (3) the drag measured anew; (4) a walk on a road with `road_step_sounds` heard in play's cues.
-- **After the join:** the map's keys N and L (`MCL-STUB-184` lifted, §9.111), read in the code, no recording.
+- **On the joined build** (`base4`, a3053a116): `enter.window.txt` (76 frames exact), `gate-arrows.window.txt` (97) and
+  `ally-events.window.txt` (101 over its four views) as they expect: the ally's level-up right after the Academy's box, over the cover's
+  screen, in its colours, the building's box after it, five commands (the third team's computer ends its turn too), day 2.
+  `key-enter` against the viewer 0 pixels in 9 frames (its scroll speed is 0, now named in the sequence: the
+  recording had it, the viewer took 1); `key-enter-hero` and `gate-arrows` against play (§9.111, §9.118); the drag
+  (§9.117); a walk on a road with `road_step_sounds` starts `horse22.wav`, without it `horse02.wav`.
+- **After it:** the map's keys N and L (`MCL-STUB-184` lifted, §9.111), read in the code, no recording. **Left:**
+  `leave.window.txt` played on the next build.
 - **For the epic:** a kept window game that presses Enter where no box is
   open now opens the hero's or the town's screen, as the original.
 

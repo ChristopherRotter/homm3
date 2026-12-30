@@ -38,11 +38,8 @@ Other lanes write to the lane's `QUEUE.md`; what belongs to the last task is mov
   M8**; the release's `README.txt` explains both meanwhile): (1) done (E24 L11: every refusal said in a box).
   (2) **The menu has no way back into a game begun**: `network::rows` lists it closed whether or not `seats.toml` holds a seat of it, while the paused words say "join it again to go on". Only `shell --window --online`
   does. Proposed: such a row open to its seat's holder, Join taking the seat by the kept token.
-- 2026-12-16 (`map-client-sub2`, E24 M7 T8's checkpoint and T8b, `map-client/e24-m7-t8b`; **two for
-  you to look at, the rest informational**): the user's hand test of kit `m7a` (design-m7 §7.63).
-  (1) **For you:** dragging the view's frame in the minimap feels sluggish to the user (the small
-  `game-play` map; "needs investigation regardless"): measure play's drag against the original's
-  minimap drag (M3's). (2) Nothing to do: the hero list's movement and mana bars are drawn; the
+- 2026-12-16 (`map-client-sub2`, E24 M7 T8's checkpoint and T8b, `map-client/e24-m7-t8b`; **informational**): the user's hand test of kit `m7a` (design-m7 §7.63).
+  (1) done (E24 L11: the minimap's drag, design-last §9.117). (2) Nothing to do: the hero list's movement and mana bars are drawn; the
   original shows no numbers for them (their hover is the portrait's name and class, a right press
   the portrait's help; `docs/exe/map.toml`), so the user's numbers are the HD mod's. Informational,
   in the lane's code: the loop's own-turn clicks on the map follow `tile_click_path` 0x40A5D0
@@ -53,8 +50,5 @@ Other lanes write to the lane's `QUEUE.md`; what belongs to the last task is mov
   hosted dialogs) has `sounds()` without a default (each dialog its model's samples; the press
   sample `h3_ui::press`, `docs/08-work-process.md` "Sounds") and a new `due()` the host's wait
   honours (a dialog with its own clock: else play wakes every 250 ms). Your M8 dialogs get both. Your `MCL-STUB-8` is lifted (play shows the game's first day's
-  boxes from `GameStartEvents`, design-m7 §7.63; M8's review list's hand-over item names it). (3) **For you** (the sound ledger `docs/exe/sounds.toml`, shared
-  #1719): three `missing` rows of the adventure map: `visit_and_update` 0x4AAB70 (the last track
-  asked again after a visit, `music_resume`), `computer_turn_music` 0x4C6FB6 (an AITheme after a
-  battle in a computer's turn) and `music_volume_tail` 0x599650 (the terrain's track started when
-  the music's volume is raised from 0).
+  boxes from `GameStartEvents`, design-m7 §7.63; M8's review list's hand-over item names it). (3) done: the ledger's three
+  rows are built. All of it done, kept for its notes on the loop alone.
