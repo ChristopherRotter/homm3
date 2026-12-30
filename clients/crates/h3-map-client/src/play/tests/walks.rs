@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use h3_contracts::PlayerId;
 use h3_protocol::wire::ServerMessage;
-use h3_protocol::wire::game::{AdventureCommand, Answer, GameCommand, Pos as WirePos};
+use h3_protocol::wire::game::{AdventureCommand, Answer, GameCommand, Pos as WirePos, SkillOffer};
 
 use super::graft::{View, row, waited_for};
 use super::{CASTLE, MapFile, PEASANTS, online_view, viewed};
@@ -410,5 +410,40 @@ fn a_turn_s_time_out_in_a_walk_ends_after_the_battle_the_walk_began() {
         assert!(viewed.returned(80_000).unwrap());
         assert!(!viewed.tick(80_010).unwrap());
         assert_eq!(viewed.hot.turn(), Some(blue));
+    }
+}
+
+#[test]
+fn a_walk_into_a_battle_that_raises_a_level_is_counted_once_that_is_answered() {
+    // R-last-2: the reading at the level-up's answer came with it still open, when no turn's timer runs,
+    // and dropped the walk's whole time: the turn went on with what it had before the walk.
+    let raised = GUARDED.replacen("class = 2,", "class = 2, experience = 999,", 1);
+    let file = MapFile::with("walks-raised", &raised, &[PEASANTS]);
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+    // The walk took over the minute, or half of it: the level-up's own time is no turn's.
+    for (walked, over) in [(70_000, true), (30_000, false)] {
+        let game = begin(&file.0, None, (0, 0), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        hot.quick_combat(true).unwrap();
+        let mut kept = Kept::default();
+        let mut viewed = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
+        assert!(viewed.tick(0).unwrap());
+        attacked(&mut viewed);
+        assert!(viewed.tick(walked).unwrap());
+        assert!(viewed.hidden_battle(walked));
+        fought_hidden(&mut viewed, walked);
+        assert!(viewed.returned(walked + 10_000).unwrap());
+        assert_eq!(viewed.hot.held(), Some(red));
+        assert!(viewed.tick(walked + 100_000).unwrap());
+        let offer = SkillOffer::First;
+        let answer = Answer::LevelUp { offer };
+        let refused = viewed.answer(walked + 100_000, answer).unwrap();
+        assert_eq!((refused, viewed.hot.held()), (None, None));
+        assert_eq!(viewed.tick(walked + 100_010).unwrap(), !over);
+        assert_eq!(viewed.hot.turn(), Some(if over { blue } else { red }));
+        // What was left runs from the answer on.
+        assert_eq!(viewed.tick(walked + 129_000).unwrap(), !over);
+        assert!(!viewed.tick(walked + 131_000).unwrap());
     }
 }
