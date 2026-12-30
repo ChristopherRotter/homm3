@@ -729,10 +729,11 @@ MCL-Q49, another builder's.)
 - The pictures' held texts: three over the hero screen (`box-skill-`, `box-morale-`, `box-assemble-picture-held`), one over the
   meeting (`skill-picture`), the book (`combat-text-picture`) and the overview (`box-pictures`): exact.
 - The town screen's (`dungeon-box-help`) corrected ours twice: the Academy's one picture had another id than the boxes of
-  several, so its text never showed, and a right press beside it reached the town under the box. Then its numbers differed in the
-  cursor's place under the held text alone; mended, to be compared again ("Left").
+  several, so its text never showed, and a right press beside it reached the town under the box. Then the
+  cursor's place under the held text; 25 of 25 screens exact since.
 - `game-asks`: the chest's box with both amounts, 43 frames exact (three differed before by 136 pixels).
-- `seat-defend-town` (once): Auto Combat enabled as the original's (frames 12 610 to 12 860 exact, 479 pixels before).
+- `seat-defend-town`: Auto Combat enabled as the original's (479 pixels at 12 610 to 12 860 before) and the fade in exact (1 476 to
+  1 658 before); its last two frames differ by some 30 084 pixels as they did (30 083 and 30 085). DEFENDS
 
 **Mended by the way.**
 - A computer's first command began in the battle's fade in already: its shooter without its count box, 1 586 to 1 818 pixels of
@@ -759,7 +760,8 @@ MCL-Q49, another builder's.)
 
 **Played:** `box-pictures.window.txt`, a hot seat in its window: over the hero screen, the meeting, the book, the overview and the
 town each text shows while the button is held and goes at its release, the box as before; 97 of 97 frames read back exact,
-its nine expected lines met. The same at a server's seat is written, not run (`box-pictures.online.window.sh`, "Left").
+its awaits and nine expected lines met. The same lines at a server's seat (`box-pictures.online.window.sh`): each text awaited over
+its window, 214 of 214 frames exact, both records the server's.
 
 **Sounds:** none: no box here plays a sample of its own; no row of the ledger changes.
 
