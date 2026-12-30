@@ -5134,6 +5134,11 @@ impl Loop {
         self.enlisted(t);
         self.equip(t);
         self.world_puzzles(t);
+        // The text held over a box, once the host laid it out, whatever opened the box (R-join-4: a
+        // hidden battle's and a defended attack's, which the loop's turn below does not reach).
+        if self.describing.is_some() {
+            self.popup_step(t);
+        }
         // A battle's switch (E24 M4 T5b2): the map stopped until its end, then the battle's
         // result on the map.
         if self.switching.is_some() {

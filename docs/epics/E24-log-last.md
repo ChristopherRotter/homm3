@@ -823,6 +823,8 @@ MCL-Q49, another builder's.)
   record player's on a map's file alone.
 - R-l12-7: measured with the development build, one fold of the longest record (`banks-s161-d28`, 2 269 messages, 2.5 MB) takes 37 ms;
   not measured with a release build. The last view asked is kept, so a held popup folds once.
+- R-join-4 (the review of the joined packages): the text held over a hidden battle's box or a defender's level-up shows once the
+  host laid it out; before, only the loop's own turn drew it, so the mouse went and nothing came.
 
 **Played:** `box-pictures.window.txt`, a hot seat in its window: over the hero screen, the meeting, the book, the overview and the
 town each text shows while the button is held and goes at its release, the box as before; 97 of 97 frames read back exact,
