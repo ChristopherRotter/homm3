@@ -44,7 +44,9 @@ for seat in red blue; do
 done
 count "$work/red.txt" " ms: the scenario information hosted, .* closed\$" 3
 count "$work/blue.txt" " ms: the scenario information hosted, .* closed\$" 1
-for seat in red blue; do count "$work/$seat.txt" " ms: the others' last turns hosted, .* closed\$" 1; done
+for seat in red blue; do
+    count "$work/$seat.txt" " ms: the others' last turns hosted, ([4-9]|[1-9][0-9]+) frames shown, closed\$" 1
+done
 journal=$work/data/whole/1.journal
 count "$journal" '"command":"1 move 3 ' 2
 count "$journal" '"command":"0 move 0 ' 2
