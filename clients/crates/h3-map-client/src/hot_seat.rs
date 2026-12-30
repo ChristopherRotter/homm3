@@ -1812,10 +1812,19 @@ impl<H: Host> Seats<H> {
     /// the unowned battle side's turns, E24 M5 T6a: a human's side the session played for it, and
     /// the computers' turns).
     ///
+    /// On this machine not while a battle of a human's is held, from its start to its return, shown or
+    /// hidden: it pauses the turn's timer (MCL-Q75 (b), the user's; `turn_timer_pause` 0x4AD4AC to
+    /// `turn_timer_resume` 0x4AE942). A walk's time (which reads no clock either) is counted by the
+    /// reading after it: read before the hand-over it ended the turn in the battle, whose human's side
+    /// the session then played (R-join-2).
+    ///
     /// # Errors
     /// A frame does not read or fold; the unowned side's turns do not end; a computer may not end
     /// its turn.
     pub fn elapse(&mut self, now: u64) -> Result<(), String> {
+        if self.host.whole() && !self.fights.is_empty() {
+            return self.settle();
+        }
         let mut told = Vec::new();
         let elapsed = self.host.elapse(now, &mut told);
         self.deliver(told)?;
