@@ -301,19 +301,15 @@ impl Soak {
                 mark: Mark::After(at),
             });
         } else if over.name == "battle" {
-            // Auto Combat, then its result closed; asked again should it have been given up.
-            if over.tries % 60 == 0 {
-                self.press(600, Key::A);
-                self.did(format!("{ms} ms:   Auto Combat"));
-            } else {
-                self.press(
-                    1000,
-                    if over.tries % 7 == 6 {
-                        Key::Escape
-                    } else {
-                        Key::Return
-                    },
-                );
+            // Auto Combat, left alone a while (a key stops it, 0x4741F9), then its result closed or a box
+            // answered; asked again where it was only stopped.
+            match over.tries % 4 {
+                0 => {
+                    self.press(600, Key::A);
+                    self.did(format!("{ms} ms:   Auto Combat"));
+                }
+                3 => self.press(1000, Key::Escape),
+                _ => self.press(if over.tries % 4 == 1 { 30_000 } else { 1000 }, Key::Return),
             }
             over.tries += 1;
             if ms.saturating_sub(over.began) > BATTLE {

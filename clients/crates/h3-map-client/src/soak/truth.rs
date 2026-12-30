@@ -106,9 +106,8 @@ pub(super) fn amiss(at: &mut At<'_, '_, '_>) -> Result<Vec<String>, String> {
             heroes(&kingdom)
         ));
     }
-    if map.buttons().next_hero != drawn.next_hero() {
-        amiss.push(format!("Next Hero lit: {}", map.buttons().next_hero));
-    }
+    // (Next Hero is not held against the heroes: the original sets it at a walk's end and a turn's start
+    // alone, 0x4081C4 and 0x4CCAE0, so it stays lit where the last hero is lost or dismissed.)
     // Each own hero's tile and facing.
     let shown = at.replay.heroes();
     for hero in view.adventure.heroes.iter().filter(|h| h.own.is_some()) {
@@ -120,11 +119,15 @@ pub(super) fn amiss(at: &mut At<'_, '_, '_>) -> Result<Vec<String>, String> {
         let at = (u16::from(ours.at.x), u16::from(ours.at.y), ours.at.z);
         let told = (hero.pos.x, hero.pos.y, hero.pos.level);
         if (at, ours.facing.number()) != (told, u32::from(hero.facing)) {
+            let drawn = map.drawn();
             amiss.push(format!(
-                "own hero {}: at {at:?} facing {}, told {told:?} facing {}",
+                "own hero {}: at {at:?} facing {}, told {told:?} facing {} (the map's {index:?}, \
+                 selected {:?}, the view's hero {:?})",
                 hero.id,
                 ours.facing.number(),
-                hero.facing
+                hero.facing,
+                drawn.selected,
+                drawn.hero
             ));
         }
     }

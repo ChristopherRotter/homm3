@@ -1822,6 +1822,16 @@ fn window_s(command: Option<Command>) -> bool {
     matches!(command, Some(Command::Window(own)) if own != Own::Quit)
 }
 
+/// The first millisecond after the frame `shown` and the player's last input: where a box the host tells
+/// over the map opens at the earliest. One told in an input's own millisecond (a reply that took less, or
+/// none on a script's clock) opened before it, and the walk the input began was never shown (the soak's
+/// find on `Knee Deep in the Dead`).
+fn after(shown: Option<&Frame>, replay: &Replay) -> u32 {
+    let given = replay.actions().keys().next_back().copied().unwrap_or(0);
+    let seen = shown.map_or(0, |f| f.change.t);
+    seen.max(given).saturating_add(1)
+}
+
 /// What a key's down is to the map while the viewer's own hero walks (E24's last task, L7's review,
 /// R-l7-1; [`h3_map_view::timeline::Loop::walks`]), where it is not `command`'s own action: a
 /// message all the same, which ends a path's walk and does nothing more (`hero_move_loop`
@@ -3322,7 +3332,7 @@ pub(crate) fn reported(
             && s.leaving().is_none()
         {
             let ms = clock.ms(now);
-            let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let t = ms.max(after(shown.as_ref(), &replay));
             let words = hidden_texts.as_ref().zip(result_videos.as_ref());
             let (Some((tables, _)), Some(layout), Some((texts, videos))) =
                 (&army_sources, &result_layout, words)
@@ -3360,7 +3370,7 @@ pub(crate) fn reported(
         // of a server's, and all of it was shown.
         if let Some(s) = session.as_deref_mut() {
             let ms = clock.ms(now);
-            let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let t = ms.max(after(shown.as_ref(), &replay));
             let view = (&mut painter, &mut replay, &mut start);
             match leaving::pass(s, view, (t, ms), &mut ending, &mut *lines)? {
                 leaving::Pass::On => {}
@@ -3755,7 +3765,7 @@ pub(crate) fn reported(
         let ms = clock.ms(win.ticks_ns());
         // The quit question asked ([`parting`]), after the change shown as an input.
         if parts {
-            let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let t = ms.max(after(shown.as_ref(), &replay));
             let view = (&mut painter, &mut replay, &mut start);
             if parting.ask(view, t)? {
                 lines.push(format!("{t} ms: Escape: the quit question"));

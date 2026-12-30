@@ -16,13 +16,23 @@ use crate::window::watch::{At, Watch};
 type Tile = (u16, u16, u8);
 
 /// A walk the player clicked: how it is judged at the next rest.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 struct Asked {
     hero: u16,
     from: Tile,
     to: Tile,
-    /// The steps written when it was asked: a window since is an answer too.
+    /// The windows and boxes so far when it was asked: one since is an answer too.
     windows: usize,
+    /// The hero's points, the treasury and the objects seen then: a change is one as well (a pile
+    /// taken from beside).
+    before: (Option<u32>, Vec<u32>, usize),
+}
+
+/// What a walk's visit changes at least one of ([`Asked::before`]).
+fn before(view: &GameObservation, hero: u16) -> (Option<u32>, Vec<u32>, usize) {
+    let own = view.adventure.heroes.iter().find(|h| h.id == hero);
+    let points = own.and_then(|h| h.own.as_ref()).map(|own| own.movement);
+    (points, view.treasury.clone(), view.adventure.objects.len())
 }
 
 /// The seeded player.
@@ -208,6 +218,10 @@ impl Soak {
             }
             // An arrow key toward a tile no hero enters asks the engine and is refused.
             let bumped = self.arrow && line.contains("a walk onto");
+            if bumped {
+                // (The view's whole report is read again at the end.)
+                self.known.insert(format!("report: {line}"));
+            }
             let fine = bumped || FINE.iter().any(|w| line.contains(w));
             if !fine && AMISS.iter().any(|w| line.contains(w)) {
                 self.finds(format!("report: {line}"));
@@ -321,7 +335,8 @@ impl Soak {
         };
         let hero = view.adventure.heroes.iter().find(|h| h.id == asked.hero);
         let stands = hero.map(|h| (h.pos.x, h.pos.y, h.pos.level));
-        if stands == Some(asked.from) && self.windows == asked.windows {
+        let still = stands == Some(asked.from) && before(view, asked.hero) == asked.before;
+        if still && self.windows == asked.windows {
             let (from, to) = (asked.from, asked.to);
             let there = view.adventure.objects.iter();
             let there = there
@@ -540,10 +555,10 @@ impl Soak {
         let place = |v: u16, corner: i32| 32 * (i32::from(v) - corner) + 16;
         let point = (place(to.0, view.x), 8 + place(to.1, view.y));
         let shown = (12..596).contains(&point.0) && (12..548).contains(&point.1) && to.2 == view.z;
-        let session = at.session.as_deref().and_then(|s| s.view());
-        let Some(map) = session.map(|v| v.adventure) else {
+        let Some(seen) = at.session.as_deref().and_then(|s| s.view()) else {
             return;
         };
+        let map = &seen.adventure;
         if !shown {
             // Another level's: not gone for by the mouse.
             if to.2 != view.z || self.then.is_some() {
@@ -582,6 +597,7 @@ impl Soak {
                 from,
                 to,
                 windows: self.windows,
+                before: before(&seen, id),
             });
         }
     }
