@@ -52,6 +52,8 @@ pub struct Options {
     pub computers: Computers,
     /// Every battle by Quick Combat, or none; none: by the map's seed.
     pub quick: Option<bool>,
+    /// A human's turn's time (`h3_game::turn_duration_minutes`' index), unlimited by default.
+    pub duration: u8,
     /// Where the findings are written.
     pub out: PathBuf,
     /// The installation copy.
@@ -76,6 +78,7 @@ impl Options {
             humans: 1,
             computers: Computers::default(),
             quick: None,
+            duration: UNLIMITED,
             out: PathBuf::from("clients/out/soak"),
             install,
             seconds: None,
@@ -94,6 +97,7 @@ impl Options {
                 "--humans" => o.humans = small(number(value()?)?).max(1),
                 "--computers" => o.computers = Computers::told(value()?)?,
                 "--quick" => o.quick = Some(value()? == "yes"),
+                "--duration" => o.duration = u8::try_from(number(value()?)?).unwrap_or(u8::MAX),
                 "--out" => o.out = PathBuf::from(value()?),
                 "--install" => o.install = PathBuf::from(value()?),
                 "--seconds" => o.seconds = Some(number(value()?)?),
@@ -151,6 +155,8 @@ pub(crate) struct Played {
     pub(crate) kinds: BTreeMap<String, usize>,
     /// The engine's replay of it.
     pub(crate) replay: Option<String>,
+    /// Each human's record, by its colour (`h3-map-view record`).
+    pub(crate) records: Vec<(u8, String)>,
 }
 
 /// The map `map` played for `days` days by the player of `seed`.
@@ -159,17 +165,17 @@ pub(crate) struct Played {
 /// The game does not begin (a map this build does not read).
 pub(crate) fn played(
     (map, humans, seed): (&Path, usize, u64),
-    (days, quick, computers): (u32, Option<bool>, &Computers),
+    (days, quick, duration, computers): (u32, Option<bool>, u8, &Computers),
     install: &Path,
     rules: &GameRuleset,
 ) -> Result<Played, String> {
-    let all = play::begin(map, None, (seed, UNLIMITED), rules)?;
+    let all = play::begin(map, None, (seed, duration), rules)?;
     let players = all.setup.players.iter().filter(|p| p.human);
     let colours: Vec<u8> = players.map(|p| p.colour).take(humans).collect();
     if colours.is_empty() {
         return Err("no player a human may play".to_owned());
     }
-    let mut game = play::begin(map, Some(&colours), (seed, UNLIMITED), rules)?;
+    let mut game = play::begin(map, Some(&colours), (seed, duration), rules)?;
     game.computers = computers.clone();
     let mut hot = HotSeat::start(&game, rules)?;
     hot.quick_combat(quick.unwrap_or(seed % 2 == 0))?;
@@ -214,6 +220,9 @@ pub(crate) fn played(
         && let Ok(Ok(replay)) = std::panic::catch_unwind(kept)
     {
         played.replay = h3_files::adventure::replay_to_toml(&replay).ok();
+        let humans = hot.seats().iter().filter(|s| s.human);
+        let of = humans.filter_map(|s| Some((s.colour, hot.record(s.player)?)));
+        played.records = of.collect();
     }
     Ok(played)
 }
@@ -276,7 +285,7 @@ fn soak(o: &Options) -> Result<usize, String> {
         }
         let seed = o.seed.wrapping_add(u64::try_from(i).unwrap_or(0));
         let started = std::time::Instant::now();
-        let of = (o.days, o.quick, &o.computers);
+        let of = (o.days, o.quick, o.duration, &o.computers);
         let name = map
             .file_stem()
             .unwrap_or_default()
@@ -302,13 +311,12 @@ fn soak(o: &Options) -> Result<usize, String> {
             played.found.len()
         );
         for finding in &played.found {
-            if kinds.insert(kind(&finding.what)) {
-                let first: Vec<&str> = finding.what.lines().take(3).collect();
+            if kinds.insert(kind(player::first(&finding.what))) {
                 println!(
                     "  NEW day {} step {}: {}",
                     finding.at.0,
                     finding.at.1,
-                    first.join(" | ")
+                    player::first(&finding.what)
                 );
             }
         }
@@ -319,6 +327,10 @@ fn soak(o: &Options) -> Result<usize, String> {
             writes::write(file.with_extension("txt"), text).map_err(failed)?;
             if let Some(replay) = &played.replay {
                 writes::write(file.with_extension("toml"), replay).map_err(failed)?;
+            }
+            for (colour, record) in &played.records {
+                let extension = format!("{colour}.jsonl");
+                writes::write(file.with_extension(extension), record).map_err(failed)?;
             }
         }
     }
@@ -341,11 +353,12 @@ fn soak(o: &Options) -> Result<usize, String> {
 /// A game's findings and its steps as a text.
 fn told(o: &Options, map: &Path, seed: u64, played: &Played) -> String {
     let mut text = format!(
-        "h3-map-view soak {:?} --seed {seed} --days {} --humans {} --computers {}{}\n\n",
+        "h3-map-view soak {:?} --seed {seed} --days {} --humans {} --computers {} --duration {}{}\n\n",
         map,
         o.days,
         o.humans,
         o.computers.name(),
+        o.duration,
         match o.quick {
             None => "",
             Some(true) => " --quick yes",

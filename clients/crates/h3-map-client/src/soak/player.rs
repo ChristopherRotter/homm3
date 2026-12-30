@@ -131,6 +131,11 @@ const FINE: [&str; 2] = ["dialog opened", "the dig refused"];
 /// The lines of the report kept with a finding.
 const TAIL: usize = 30;
 
+/// A finding's first line: what follows it differs each time.
+pub(super) fn first(what: &str) -> &str {
+    what.lines().next().unwrap_or_default()
+}
+
 /// The time this thread ran, ns (Linux's alone; none elsewhere).
 fn ran() -> u64 {
     let text = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
@@ -199,7 +204,7 @@ impl Soak {
         if !self.known.insert(what.clone()) {
             return;
         }
-        let of_its_kind = self.kinds.entry(kind(&what)).or_default();
+        let of_its_kind = self.kinds.entry(kind(first(&what))).or_default();
         *of_its_kind += 1;
         if *of_its_kind <= 3 {
             let at = (self.day, self.played.steps.len());
