@@ -699,9 +699,19 @@ impl Soak {
         if !self.queue.is_empty() || !at.shown || at.session.is_none() {
             return;
         }
+        // (A turn's time out: its box comes with the next millisecond, its seat told the next day already.)
+        let told = at
+            .lines
+            .last()
+            .and_then(|l| l.trim_start().split_once(" ms: "));
+        let out = told.filter(|(_, line)| line.ends_with("the expiry's box"));
+        if out.is_some_and(|(ms, _)| ms.parse().is_ok_and(|ms: u32| ms > at.ms)) {
+            return;
+        }
         let map = at.replay.map();
         let drawn = map.drawn();
-        if map.boxed() || drawn.cover.is_some() {
+        // (A Shipyard's boat dialog is no box.)
+        if map.boxed() || drawn.cover.is_some() || drawn.shipyard.is_some() {
             self.rests = None;
             self.answer(at);
             return;
