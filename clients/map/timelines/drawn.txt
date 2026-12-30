@@ -2316,10 +2316,10 @@ game-ai-boat t04720 fe3bf71b2bc81cf5
 game-ai-boat t04785 0c335b9f4086e48a
 game-ai-boat t04850 1e5b3b636c644492
 game-ai-boat t04915 5cce567c93199401
-game-ai-boat t04980 05d65d92b457f563
-game-ai-boat t05160 18b1de3c167b21a5
-game-ai-boat t05340 e0bbbfb3ffa22ff2
-game-ai-boat t05520 027fe91a43512ac7
+game-ai-boat t04980 51e81f19abf776b4
+game-ai-boat t05160 a40ae5cf00adfaeb
+game-ai-boat t05340 3fffceb6a1cc507d
+game-ai-boat t05520 c03e46f35ac8e7e1
 game-asks t00000 1f191dc4d76d882e
 game-asks t00100 6ff73b0329fb297d
 game-asks t00150 976d9cd4a817e3dc

@@ -10,9 +10,7 @@
 # `game-ai-boat-frames.txt`, are the glass's alone).
 # MCL-Q46 (a) (E24 L6): the hero that takes the pile from beside on day 3 turns to it (`HeroTurned`), so the
 # record tells whose doing it is: that turn is shown whole, the view on him, the pile's dissolve, its
-# end at 4980 (before L6 it was missing, 45 gaps more). Its one difference is left, *provisional*: ours
-# steps the objects once as the turn ends (4980), as after a walk (`ai-walk`, day 1 and day 2 here), the
-# original not, its next at 5160 both: our count is one ahead from there on.
+# end at 4980 with no step of the objects (before L6 it was missing, 52 gaps more).
 + 160 points 0
 - 260 points 1460
 - 360 points 1360
@@ -35,10 +33,3 @@
 - 2260 points 0
 - 4460 points 1459
 + 4460 points 0
-+ 4980 objects 17
-- 5160 objects 17
-+ 5160 objects 18
-- 5340 objects 18
-+ 5340 objects 19
-- 5520 objects 19
-+ 5520 objects 20
