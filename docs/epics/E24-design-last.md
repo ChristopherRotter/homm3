@@ -845,6 +845,13 @@ record 416 KB): 24 ms, 37 ms and 32 ms at most, so the readings do not grow with
   battle's keys in play without the quit command (`Keys::without`, `battles::play_s`). One window loop, so the shell's games (`h3-client`),
   `h3-map-view play` and `connect` have it alike. A record's and a still's viewer keep the key; the window's close button ends the program.
   A walk takes Escape as any key (§9.70).
+- **The question is the viewer's own** (the join's review, R-join-5 to -8; `HostBox::own`): what the session keeps while it is open, his
+  turn or an attack on him, closes it with its Cancel as any box he opened (MCL-Q104 (b)); so does the end of his turn's time, which
+  now tells every host's box closed (`Loop::dismiss_box`: before it Escape did nothing any more in that view). Asked right after a walk
+  too: the second in which the viewers' key was still meant for the walk (M8 T11) holds for an unattended view alone.
+- **In a server's game** its OK keeps the seat for the grace, as the closed window does. MCL-Q149's option (a), the user's choice, names
+  the quit key so, though the original's is a leaving as the options' Main Menu is (design-m8, the leaving's table). That key asked nothing
+  then: `MCL-Q548`.
 - **Not built with it:** L and N, the same shape with GENRLTXT 69 and 68 (`MCL-STUB-184`, L11's).
 - **Sounds:** the box's own.
 

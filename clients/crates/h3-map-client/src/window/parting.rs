@@ -8,12 +8,18 @@
 //! In a battle the key does nothing (`battle_buttons`' switch 0x4758FB has no case for it) but stop Auto
 //! Combat as any key: [`crate::battles`] takes the viewers' quit off its keys. The window's close button
 //! ends the program as before, and a record's or a still's viewer its view.
+//!
+//! The question is the viewer's own: what the session keeps while it is open (his turn, an attack on
+//! him) closes it with its Cancel, as any box he opened (MCL-Q104 (b), the user's), and so does his
+//! turn's time run out. In a server's game its OK keeps the seat for the grace, as the closed window
+//! does: MCL-Q149 (a), the user's, names the quit key so, where the options' Main Menu gives the seat
+//! up (`MCL-Q548`).
 
 use h3_map_view::finds::Told;
 use h3_ui::message::YES;
 use h3_ui::text::Args;
 
-use super::unseen::say;
+use super::unseen::kept;
 use crate::leaving::View;
 
 /// The question's text (GENRLTXT 70, the main menu's Quit's too).
@@ -44,7 +50,9 @@ impl Parting {
         let text = (view.0.assets().tables.texts).text(TEXT, &Args::new());
         let pictures = Vec::new();
         let dialog = view.0.asked_box(&Told { text, pictures })?;
-        self.0 = Some(say(view, t, dialog));
+        let (_, replay, start) = view;
+        let said = replay.ask_box(t, dialog);
+        self.0 = Some(kept(start, said));
         Ok(true)
     }
 

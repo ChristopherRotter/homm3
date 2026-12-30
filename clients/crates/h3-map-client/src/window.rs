@@ -161,8 +161,9 @@ pub(crate) const TURN_OVER: &str = "the turn is over";
 /// shows as fast as it draws them), in milliseconds of the window's own clock.
 pub const HOLD_MS: u64 = 20;
 
-/// How long after the others' walks shown again, or the viewer's own, the quit key is still meant for
-/// them, ms (E24 M8 T11, *provisional*: it quits play a moment later).
+/// How long after the others' walks shown again, or the viewer's own, an unattended view's quit key is
+/// still meant for them, ms (E24 M8 T11, *provisional*: it ends the view a moment later). In play the
+/// key asks the original's question, right after a walk too.
 const LATE_MS: u32 = 1_000;
 
 /// The command's options.
@@ -3622,16 +3623,16 @@ pub(crate) fn reported(
             }
             match command {
                 _ if repeat => {}
-                // Meant for the walks that ended by themselves right before it (E24 M8 T11), the
-                // viewer's own too (L7's review).
-                Some(Command::Window(Own::Quit))
-                    if again_at.is_some_and(|t| clock.ms(now) < t.saturating_add(LATE_MS)) => {}
                 // In play the original's question, asked below.
                 Some(Command::Window(Own::Quit))
                     if session.is_some() && (options.by_hand || !unattended) =>
                 {
                     parts = true;
                 }
+                // Meant for the walks that ended by themselves right before it (E24 M8 T11), the
+                // viewer's own too (L7's review).
+                Some(Command::Window(Own::Quit))
+                    if again_at.is_some_and(|t| clock.ms(now) < t.saturating_add(LATE_MS)) => {}
                 Some(Command::Window(Own::Quit)) => break 'run,
                 // Unattended, the window's other keys do nothing; in play those that run the
                 // view's clock apart from the session's ([`clock_key`]).
