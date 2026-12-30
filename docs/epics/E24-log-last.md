@@ -582,9 +582,14 @@ E18):
   waits and count the frames.
 - **After M8's third look** (design-m8 §8.69): the host's loop of the others alone shows a server's and a hot seat's turns as that look's
   replay does, battles and fades too, a single game's as the original's records (`reach::Hosted::humans`, read by `Loop::plainly`).
-- **Left**, on the next build: `information` drawn again (the marks and the name have a new source); `information.window.sh` and
-  `information.online.window.sh` whole (Blue's seat taken again in Red's turn is new in it); `load.online.window.sh` (each record whole
-  after a load in the setup).
+- **On the final binaries** (2026-12-30; `drawn` on 1586da26a, the games on b61ac6022): `drawn --group information` 16 of 16 recipes as
+  recorded, all 30 pictures the original's. `information.window.sh` whole: the loaded game's replay shows Blue's two steps, then the
+  map as it stood, the still before it and after it the same. `information.online.window.sh` whole: Red's replay after the server's
+  restart, and Blue's of Red's whole turn, whose first step lay before his window came back; each view's frames read back exact, each
+  record the server's. `load.online.window.sh` whole: a save loaded twice in the setup, each record the server's from its message 1.
+- **Known, small:** the first frame of the host's replay is made with cold pictures, so of two steps' four frames in 200 ms one may be
+  passed over on a busy machine, as the map's own frames are; the games ask for three.
+- **Left:** nothing.
 
 ## L9 — The quest log
 
