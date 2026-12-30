@@ -85,6 +85,8 @@ pub(crate) struct Soak {
     parting: bool,
     /// The act last chosen was an arrow key.
     arrow: bool,
+    /// The selected hero by its place among the map's, where he stands and which way he faces.
+    stood: Option<(usize, Tile, u32)>,
     /// The findings known already, and how many of each kind.
     known: BTreeSet<String>,
     kinds: BTreeMap<String, u32>,
@@ -174,6 +176,7 @@ impl Soak {
             tail: VecDeque::new(),
             parting: false,
             arrow: false,
+            stood: None,
             known: BTreeSet::new(),
             kinds: BTreeMap::new(),
             woke: None,
@@ -639,6 +642,7 @@ impl Watch for Soak {
         // A view set up anew: its clock and its report begin again.
         if at.ms < self.ms || at.lines.len() < self.lines {
             (self.lines, self.rested) = (0, at.ms);
+            self.parting = false;
         }
         self.ms = at.ms;
         self.report(at.lines.get(self.lines..).unwrap_or_default());
@@ -646,12 +650,30 @@ impl Watch for Soak {
         if self.over.is_some() {
             self.windows += 1;
         }
+        self.turned(at);
         self.look(at);
         self.own += began.elapsed();
     }
 }
 
 impl Soak {
+    /// The selected hero turned where he stands: a step of its own, for a finding on his facing.
+    fn turned(&mut self, at: &At<'_, '_, '_>) {
+        let drawn = at.replay.map().drawn();
+        let stands = drawn.selected.zip(drawn.hero).map(|(index, hero)| {
+            let tile = (u16::from(hero.at.x), u16::from(hero.at.y), hero.at.z);
+            (index, tile, hero.facing.number())
+        });
+        if let (Some((of, on, before)), Some((index, tile, now))) = (self.stood, stands)
+            && (of, on) == (index, tile)
+            && before != now
+        {
+            let ms = at.ms;
+            self.did(format!("{ms} ms: hero {index} turns from {before} to {now} on {tile:?}"));
+        }
+        self.stood = stands;
+    }
+
     /// The map looked at in a pass: at rest it is judged and played on, a box or a cover answered.
     fn look(&mut self, at: &mut At<'_, '_, '_>) {
         if !self.queue.is_empty() || !at.shown || at.session.is_none() {
