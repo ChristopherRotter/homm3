@@ -117,7 +117,8 @@ const ACTS: u32 = 24;
 const ENDS: u32 = 40;
 
 /// Words of the view's report that tell of something amiss, and those of a line that has one of them
-/// and does not: a dialog's facts (its button disabled), a dig the player is told he cannot do.
+/// and does not: a dialog's facts (its button disabled), a dig the player is told he cannot do, a hire that
+/// tries a horde before its dwelling.
 const AMISS: [&str; 8] = [
     "refused",
     "failed",
@@ -128,7 +129,11 @@ const AMISS: [&str; 8] = [
     "did not",
     "differs",
 ];
-const FINE: [&str; 2] = ["dialog opened", "the dig refused"];
+const FINE: [&str; 3] = [
+    "dialog opened",
+    "the dig refused",
+    "refused: Town { error: NotStanding }",
+];
 
 /// The lines of the report kept with a finding.
 const TAIL: usize = 30;
@@ -669,7 +674,9 @@ impl Soak {
             && before != now
         {
             let ms = at.ms;
-            self.did(format!("{ms} ms: hero {index} turns from {before} to {now} on {tile:?}"));
+            self.did(format!(
+                "{ms} ms: hero {index} turns from {before} to {now} on {tile:?}"
+            ));
         }
         self.stood = stands;
     }
