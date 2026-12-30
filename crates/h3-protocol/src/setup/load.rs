@@ -11,8 +11,8 @@
 //!   the save's ([`Setup::given`]).
 //! - **The colours** as the original gives them (`scenario_players_init` 0x584CBB's two passes;
 //!   MCL-Q198 (a): by nobody's name or old seat): the save's humans' in colour order to the slots in
-//!   the order they came, then the others. A newcomer while the host shows the options takes the
-//!   first free one in colour order (0x58A168).
+//!   the order they came, then the others. A newcomer takes the first free one of these alone
+//!   (MCL-Q130 (b)), while the host shows the options the first free one in colour order (0x58A168).
 //! - **Load** ([`Setup::load`]): the host's, with a save selected and two slots with a colour; the
 //!   host's own slot needs none (the original skips a new game's 531). A save's human whose colour
 //!   nobody took is the computer's, with no word (MCL-Q199 (a)), as the state's rows show before.

@@ -13,10 +13,10 @@
 //!   the game's id (MCL-Q116 (a), *provisional*): the first row's when a list comes with none
 //!   selected and none was listed (as the original's index 0 has it), a pressed row's; a selected
 //!   game that goes away leaves none selected, so Join never takes the row that moved under it.
-//! - **The scroll bar** (122): its ticks the games less twelve at each refresh, as the original's
-//!   (`multiplayer_dialog_proc` 0x50F9DE), one short of the lists' own rule (the scenario list's
-//!   rows less the shown ones plus one), so the last game of a list longer than twelve is never
-//!   shown (MCL-Q125: built as the original's, [`UNREACHED`]); no page: the track drags the thumb.
+//! - **The scroll bar** (122): its ticks the games less the twelve shown plus one at each refresh,
+//!   the lists' own rule (the scenario list's); no page: the track drags the thumb. The original's
+//!   are one short (`multiplayer_dialog_proc` 0x50F9DE), so the last game of a list longer than
+//!   twelve is never shown: in its profile alone ([`unreached`], MCL-Q125 (b)).
 
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -36,9 +36,14 @@ pub const BAR: u16 = 122;
 /// The address's line (126).
 pub const ADDRESS_LINE: u16 = 126;
 
-/// The rows a list longer than the shown ones never scrolls to (MCL-Q125): 1 as the original's,
-/// 0 to reach the last.
-pub const UNREACHED: i32 = 1;
+/// The rows a list longer than the shown ones never scrolls to in the profile `bugs`: the last in
+/// the original's, none in the client's (MCL-Q125 (b)).
+const fn unreached(bugs: Bugs) -> i32 {
+    match bugs {
+        Bugs::Original => 1,
+        Bugs::Fixed => 0,
+    }
+}
 
 /// The marks' frames (`muGstat.def`): closed or full, and open.
 const MARKS: [u32; 2] = [0, 1];
@@ -127,6 +132,7 @@ pub struct Sessions {
     pressed: Option<(u16, u32)>,
     /// Whether the network answers: Host and Join wait for it.
     pub(super) open: bool,
+    bugs: Bugs,
 }
 
 impl Sessions {
@@ -139,6 +145,7 @@ impl Sessions {
             selected: None,
             pressed: None,
             open: false,
+            bugs,
         }
     }
 
@@ -174,7 +181,7 @@ impl Sessions {
         };
         let count = i32::try_from(self.rows.len()).unwrap_or(i32::MAX);
         let shown = i32::from(self.look.rows);
-        self.bar.set_ticks(count - shown + 1 - UNREACHED);
+        self.bar.set_ticks(count - shown + 1 - unreached(self.bugs));
         true
     }
 

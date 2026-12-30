@@ -649,7 +649,7 @@ fn tcp_ip_from_load_game_is_new_game_s_and_says_whose_it_is() {
     m.told(Told::Opened(None));
     assert_eq!(buttons(&m), [true, false, true]);
     // The server keeps no saves: its box alone, the network closed until it is told open again.
-    m.told(Told::NotHosted(Some(Reason::Saves)));
+    m.told(Told::Saveless);
     let open = m.question().unwrap();
     assert_eq!(open.message.shown.texts[&message::TEXT], "saves");
     assert_eq!(buttons(&m), [false, false, true]);
@@ -841,9 +841,6 @@ fn the_host_dialog_asks_for_a_game_in_setup() {
         })
     );
     assert_eq!(buttons(&m), [false, false, true]);
-    // Not opened: the dialog ends with no box, as the original's.
-    let did = m.told(Told::NotHosted(None));
-    assert_eq!(did.ended, Some(Ended::Multiplayer(false)));
     // Cancel and Escape ask nothing; the name is GENRLTXT 453's again.
     let mut m = stage2(Bugs::Fixed, Vec::new());
     click(&mut m, HOST_AT);
@@ -856,6 +853,45 @@ fn the_host_dialog_asks_for_a_game_in_setup() {
     m.key_up("Escape");
     assert!(m.form().is_none() && m.take_ask().is_none());
     assert!(m.sessions().is_some());
+}
+
+#[test]
+fn a_game_not_opened_shows_join_s_boxes_and_stays() {
+    // MCL-Q127 (b): the failure's box, the reason's where one is told, stage 2 again.
+    let text = |m: &Multiplayer| {
+        m.question()
+            .map(|q| q.message.shown.texts[&message::TEXT].clone())
+    };
+    let ok = |m: &mut Multiplayer| {
+        m.key(None, Some(Command::Message(message::Key::Ok)), "Return");
+        m.key_up("Return")
+    };
+    for reason in [None, Some(Reason::Games)] {
+        let mut m = stage2(Bugs::Fixed, vec![row(4, true)]);
+        click(&mut m, HOST_AT);
+        click(&mut m, HOST_OK_AT);
+        assert!(matches!(m.take_ask(), Some(Ask::Host { .. })));
+        let did = m.told(Told::NotHosted(reason));
+        assert!(did.changed && did.ended.is_none());
+        assert_eq!(buttons(&m), [false, false, true]);
+        m.told(Told::Opened(Some(String::from("10.0.0.1"))));
+        assert_eq!(text(&m).as_deref(), Some("refused"));
+        assert!(ok(&mut m).changed);
+        if reason.is_some() {
+            assert_eq!(text(&m).as_deref(), Some("games"));
+            assert!(ok(&mut m).changed);
+        }
+        assert!(m.question().is_none() && m.sessions().is_some());
+        assert_eq!(buttons(&m), [true, true, true]);
+        // Host again: another game's name.
+        click(&mut m, HOST_AT);
+        assert_eq!(m.form().map(Form::which), Some(Which::Host));
+    }
+    // The original's: the dialog ends with no box (*recorded*, `net-host`'s `open-refused`).
+    let mut m = stage2(Bugs::Original, Vec::new());
+    let did = m.told(Told::NotHosted(Some(Reason::Games)));
+    assert_eq!(did.ended, Some(Ended::Multiplayer(false)));
+    assert!(m.question().is_none());
 }
 
 #[test]
@@ -907,11 +943,26 @@ fn cancel_leaves_the_second_stage_for_the_first() {
     // What the network tells a left stage is nothing.
     assert_eq!(m.told(Told::Failed(Failure::Connection)), Did::default());
     assert!(m.enabled(HOT_SEAT) && m.enabled(TCP_IP));
-    // The line is made once a dialog (MCL-Q123).
-    assert_eq!(line(&m), None);
-    click(&mut m, TCP);
-    m.told(Told::Opened(Some(String::from("10.0.0.1"))));
-    assert_eq!(line(&m), None);
+    // The line shows each time (MCL-Q123 (b)), once however often the network opens; the original's
+    // is made once a dialog.
+    for (bugs, second) in [
+        (Bugs::Fixed, Some("At:\n10.0.0.2!")),
+        (Bugs::Original, None),
+    ] {
+        let mut m = stage2(bugs, Vec::new());
+        assert_eq!(line(&m).as_deref(), Some("At:\n10.0.0.1!"));
+        click(&mut m, CANCEL_AT);
+        assert_eq!(line(&m), None);
+        click(&mut m, TCP);
+        assert_eq!(line(&m), None, "until the network is open");
+        for _ in 0..2 {
+            m.told(Told::Opened(Some(String::from("10.0.0.2"))));
+            assert_eq!(line(&m).as_deref(), second, "{bugs:?}");
+        }
+        let lines = |i: &Item| i.id() == sessions::ADDRESS_LINE;
+        let items = m.part.dialog.items.iter().filter(|i| lines(i)).count();
+        assert_eq!(items, usize::from(second.is_some()));
+    }
     // Escape: the client's status line follows the pointer (decision 20), the original's keeps
     // the last hint until it moves (net-stages' escaped).
     for (bugs, status) in [(Bugs::Fixed, "hint ipx"), (Bugs::Original, "hint join")] {
@@ -1021,7 +1072,8 @@ fn a_late_answer_shows_on_the_cursor_until_it_comes() {
     click(&mut m, HOST_OK_AT);
     m.clock(3000);
     assert!(m.clock(3250).changed);
-    assert!(m.told(Told::NotHosted(None)).ended.is_some());
+    m.told(Told::NotHosted(None));
+    assert!(!m.busy() && m.question().is_some());
     // Cancel gives the wait up; no server known: none.
     let mut m = opened(Bugs::Fixed);
     typed(&mut m, "Anna");

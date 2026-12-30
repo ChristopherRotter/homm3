@@ -1865,10 +1865,11 @@ pub enum ClientMessage {
     /// Join the game in setup `game` (E24 M8 T7b1, v150) in its first free slot, named `player`:
     /// the state (`Joined`) told to every slot, then the host's list to the joiner (`SetupList`)
     /// and the selected map's heroes (`SetupHeroes`; v152). The server gives it its colour as the
-    /// original's host (v152, `scenario_new_player` 0x589FA0): the first a human may play that no
-    /// slot holds while the host shows the advanced options ([`setup::ADVANCED`]), else every
-    /// slot's anew as at a selection. `Refused`: `NoSuchGame` (none, or no longer in setup),
-    /// `SetupFull`, `BadName`, `AlreadyJoined`.
+    /// original's host while it shows the advanced options (v152, `scenario_new_player` 0x589FA0),
+    /// whatever panel it shows (MCL-Q130 (b)): the first a human may play that no slot holds (of a
+    /// selected save its humans' first while the options are hidden), nobody else's changed.
+    /// `Refused`: `NoSuchGame` (none, or no longer in setup), `SetupFull`, `BadName`,
+    /// `AlreadyJoined`.
     JoinSetup {
         /// The game.
         game: u32,

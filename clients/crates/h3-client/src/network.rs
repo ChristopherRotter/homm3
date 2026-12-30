@@ -26,8 +26,9 @@
 //!   (the third look, §8.70; while nobody is in it and a lobby loads a save of it the server does
 //!   not list it), and Join takes the seat by its token, dialed beside the window; its place is then play's loading screen
 //!   ([`Network::take_again`]), as `--online`'s.
-//! - **The failures**: the dialog's boxes; why goes to standard error, and for a join on a server
-//!   Search found into a second box ([`reason_of`]), as the original's Search names its error.
+//! - **The failures**: the dialog's boxes; why goes to standard error, and into a second box
+//!   ([`reason_of`]) for a join on a server Search found, as the original's Search names its error,
+//!   and for a game not opened on any (MCL-Q127 (b): the original says nothing there).
 //!
 //! **The hand-over** ([`Entered`]): Host and Join end the Multiplayer dialog
 //! (`h3_view::shell::Ended::Network`) with the shell on `Screen::Scenario(_,
@@ -405,18 +406,28 @@ impl<L: Lobbied> Network<L> {
         let Some(rules) = rules.map(|r| r.id.clone()) else {
             if !listed.is_empty() {
                 say!("shell: {}: keeps no saves", at.address);
-                return self.unhosted(Reason::Saves);
+                return self.saveless();
             }
             say!("shell: {}: takes no host's map", at.address);
-            return self.unhosted(Reason::Hosts);
+            return self.not_hosted(Reason::Hosts);
         };
         at.player = cut(player);
         at.link.open_setup(&rules, game, &at.player, loads);
         Vec::new()
     }
 
-    /// A game or a load the server does not host: why, the server's network open again.
-    fn unhosted(&self, why: Reason) -> Vec<Told> {
+    /// A load refused by a server that keeps no saves: its words, the server's network open again.
+    fn saveless(&self) -> Vec<Told> {
+        let mut told = vec![Told::Saveless];
+        if let Some(at) = self.link.as_ref().filter(|at| at.welcomed) {
+            told.extend(opened(at, &self.seats, self.loads));
+        }
+        told
+    }
+
+    /// A game not opened for `why`: Join's boxes, the reason's on every server (MCL-Q127 (b)), the
+    /// server's network open again.
+    fn not_hosted(&self, why: Reason) -> Vec<Told> {
         let mut told = vec![Told::NotHosted(Some(why))];
         if let Some(at) = self.link.as_ref().filter(|at| at.welcomed) {
             told.extend(opened(at, &self.seats, self.loads));
@@ -528,6 +539,10 @@ impl<L: Lobbied> Network<L> {
                 Event::Refused { request, reason } => {
                     say!("shell: {}: {request:?} refused: {reason:?}", at.address);
                     match request {
+                        Some(Request::Open) if reason == Refusal::SavesOff => {
+                            told.push(Told::Saveless);
+                            told.extend(opened(at, &self.seats, self.loads));
+                        }
                         Some(Request::Open) => {
                             told.push(Told::NotHosted(Some(reason_of(reason))));
                             told.extend(opened(at, &self.seats, self.loads));
@@ -606,8 +621,7 @@ fn kept_seat(seat: &Seat, pins: &Path) -> Result<Options, String> {
     Options::parse(&args.map(String::from))
 }
 
-/// Why the server refused a join, as the second box says it, or a game opened (E24 L11), as its
-/// one box does.
+/// Why the server refused a join or a game, as the second box says it.
 const fn reason_of(refusal: Refusal) -> Reason {
     match refusal {
         Refusal::NoSuchGame => Reason::Gone,
@@ -615,7 +629,6 @@ const fn reason_of(refusal: Refusal) -> Reason {
         Refusal::BadName => Reason::Name,
         Refusal::NotLoggedIn => Reason::Account,
         Refusal::Draining => Reason::Closed,
-        Refusal::SavesOff => Reason::Saves,
         Refusal::TooManyGames => Reason::Games,
         Refusal::NoSuchRules => Reason::Hosts,
         _ => Reason::Other,
