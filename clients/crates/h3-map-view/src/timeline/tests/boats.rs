@@ -7,6 +7,7 @@ use super::*;
 use crate::live::{Explored, LiveBoat, Moment, Walking};
 use crate::sound::Cue;
 
+use super::battles::{BATTLE, battled, fight};
 use super::turns::started_by;
 
 /// The sequences' situations, timelines and kept live parts.
@@ -438,6 +439,40 @@ fn a_record_boards_and_lands_as_it_says() {
     // One that says none: no landing.
     let l = run_with("land", 100, on_record(8, None));
     assert!(l.aboard.is_none() && l.drawn().boats.empty.is_empty());
+}
+
+#[test]
+fn a_monster_s_attack_where_the_hero_lands_is_handed_over_after_the_landing() {
+    // E24's soak: the tile he lands on in a savage monster's zone, the engine's battle begun with the
+    // walk: told at no end of it, the battle never showed, and the turn could not end.
+    let left = LiveBoat {
+        at: at(9),
+        kind: 0,
+        facing: Facing::DownLeft,
+    };
+    let landed = |fight: Option<Fight>| {
+        move |start: &mut Start| {
+            on_record(8, Some(Sea::Land(left)))(start);
+            let battle = fight.as_ref().map(|f| f.battle);
+            start.moves.as_mut().unwrap()[0].battle = battle;
+            start.finds = vec![Found {
+                at: at(8),
+                blocks: None,
+                fight,
+                ..battled("battle-won")
+            }];
+        }
+    };
+    let fought = || Some(fight(-1, AfterBattle::Stays));
+    // Not before its dissolve is over.
+    let l = run_with("land", 400, landed(fought()));
+    assert!(l.dissolving.is_some() && l.switching.is_none());
+    let l = run_with("land", 770, landed(fought()));
+    let battle = l.switching.as_ref().map(|s| s.fight.battle);
+    assert_eq!((battle, l.hero.map(|h| h.at)), (Some(BATTLE), Some(at(8))));
+    // No find of the walk's there: the landing's end as it was.
+    let l = run_with("land", 770, on_record(8, Some(Sea::Land(left))));
+    assert!(l.switching.is_none() && l.dissolving.is_none() && l.idle());
 }
 
 #[test]
