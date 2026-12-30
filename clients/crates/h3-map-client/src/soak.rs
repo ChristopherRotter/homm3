@@ -52,6 +52,9 @@ pub struct Options {
     pub computers: Computers,
     /// Every battle by Quick Combat, or none; none: by the map's seed.
     pub quick: Option<bool>,
+    /// The rarer keys too: New Game's and Load Game's questions, the tavern, the puzzle map, the
+    /// scenario's information, a dig, and Escape in another player's turn.
+    pub wide: bool,
     /// A human's turn's time (`h3_game::turn_duration_minutes`' index), unlimited by default.
     pub duration: u8,
     /// Where the findings are written.
@@ -78,6 +81,7 @@ impl Options {
             humans: 1,
             computers: Computers::default(),
             quick: None,
+            wide: false,
             duration: UNLIMITED,
             out: PathBuf::from("clients/out/soak"),
             install,
@@ -97,6 +101,7 @@ impl Options {
                 "--humans" => o.humans = small(number(value()?)?).max(1),
                 "--computers" => o.computers = Computers::told(value()?)?,
                 "--quick" => o.quick = Some(value()? == "yes"),
+                "--wide" => o.wide = true,
                 "--duration" => o.duration = u8::try_from(number(value()?)?).unwrap_or(u8::MAX),
                 "--out" => o.out = PathBuf::from(value()?),
                 "--install" => o.install = PathBuf::from(value()?),
@@ -165,7 +170,8 @@ pub(crate) struct Played {
 /// The game does not begin (a map this build does not read).
 pub(crate) fn played(
     (map, humans, seed): (&Path, usize, u64),
-    (days, quick, duration, computers): (u32, Option<bool>, u8, &Computers),
+    (days, wide): (u32, bool),
+    (quick, duration, computers): (Option<bool>, u8, &Computers),
     install: &Path,
     rules: &GameRuleset,
 ) -> Result<Played, String> {
@@ -179,7 +185,7 @@ pub(crate) fn played(
     game.computers = computers.clone();
     let mut hot = HotSeat::start(&game, rules)?;
     hot.quick_combat(quick.unwrap_or(seed % 2 == 0))?;
-    let soak = Rc::new(RefCell::new(Soak::new(seed, days)));
+    let soak = Rc::new(RefCell::new(Soak::new(seed, days, wide)));
     let folders = Folders::new(install.to_path_buf());
     let mut options = window::Options::for_play(map, &folders, None, true);
     options.watch = Some(Watcher::new(soak.clone()));
@@ -285,13 +291,19 @@ fn soak(o: &Options) -> Result<usize, String> {
         }
         let seed = o.seed.wrapping_add(u64::try_from(i).unwrap_or(0));
         let started = std::time::Instant::now();
-        let of = (o.days, o.quick, o.duration, &o.computers);
+        let of = (o.quick, o.duration, &o.computers);
         let name = map
             .file_stem()
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
-        let played = match played((map, o.humans, seed), of, &o.install, &rules) {
+        let played = match played(
+            (map, o.humans, seed),
+            (o.days, o.wide),
+            of,
+            &o.install,
+            &rules,
+        ) {
             Ok(played) => played,
             Err(why) => {
                 println!("{i} {name}: not begun: {why}");
@@ -353,7 +365,7 @@ fn soak(o: &Options) -> Result<usize, String> {
 /// A game's findings and its steps as a text.
 fn told(o: &Options, map: &Path, seed: u64, played: &Played) -> String {
     let mut text = format!(
-        "h3-map-view soak {:?} --seed {seed} --days {} --humans {} --computers {} --duration {}{}\n\n",
+        "h3-map-view soak {:?} --seed {seed} --days {} --humans {} --computers {} --duration {}{}{}\n\n",
         map,
         o.days,
         o.humans,
@@ -363,7 +375,8 @@ fn told(o: &Options, map: &Path, seed: u64, played: &Played) -> String {
             None => "",
             Some(true) => " --quick yes",
             Some(false) => " --quick no",
-        }
+        },
+        if o.wide { " --wide" } else { "" }
     );
     for finding in &played.found {
         let (day, step) = finding.at;

@@ -302,8 +302,15 @@ impl Soak {
             });
         } else if over.name == "battle" {
             // Auto Combat, left alone a while (a key stops it, 0x4741F9), then its result closed or a box
-            // answered; asked again where it was only stopped.
+            // answered; asked again where it was only stopped. Between two humans it is off, as the
+            // original's (0x46BB40): a stack defends, and in the end the side to act retreats.
             match over.tries % 4 {
+                0 if over.tries == 4 => self.press(600, Key::D),
+                0 if over.tries >= 12 => {
+                    self.press(600, Key::R);
+                    self.did(format!("{ms} ms:   retreat"));
+                }
+                1 if over.tries >= 12 => self.press(2_000, Key::Return),
                 0 => {
                     self.press(600, Key::A);
                     self.did(format!("{ms} ms:   Auto Combat"));
