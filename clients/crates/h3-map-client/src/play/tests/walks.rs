@@ -343,7 +343,8 @@ fn a_walk_s_last_step_into_a_hidden_battle_has_it_fought() {
     let (ours, at) = hero(&hot, red);
     let mut kept = Kept::default();
     let mut viewed = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
-    let refused = viewed.walk_off(0, (ours, east(at, 9)), 150).unwrap();
+    // Its last tile lies in the monster's zone, which attacks.
+    let refused = viewed.walk_off(0, (ours, east(at, 8)), 150).unwrap();
     assert_eq!(refused, None);
     let mut read = viewed.last_told();
     while matches!(viewed.stride(read, Some(false)).unwrap(), Strode::On(_)) {
