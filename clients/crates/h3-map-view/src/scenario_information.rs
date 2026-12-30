@@ -179,6 +179,37 @@ impl Sources<'_> {
         text
     }
 
+    /// The victory's and the loss's pictures by their conditions' codes (0 to 10, 0 to 2), none for a
+    /// standard one: the game's own, as the words. The build drops a goal or a loss that cannot count
+    /// (GAM-VIC-002), and the original's start writes that over the map's (`victory_standard_set`
+    /// 0x4BF9BD and 0x4BFCEA), from where it reads both the picture (0x56875B, 0x568900) and the text.
+    #[must_use]
+    pub const fn marks(&self) -> (Option<u8>, Option<u8>) {
+        let victory = match self.view.conditions.victory {
+            Victory::Standard {} => None,
+            Victory::Special { goal, .. } => Some(match goal {
+                Goal::Artifact { .. } => 0,
+                Goal::Creatures { .. } => 1,
+                Goal::Resources { .. } => 2,
+                Goal::Upgrade { .. } => 3,
+                Goal::Grail { .. } => 4,
+                Goal::Hero { .. } => 5,
+                Goal::Capture { .. } => 6,
+                Goal::Monster {} => 7,
+                Goal::Dwellings {} => 8,
+                Goal::Mines {} => 9,
+                Goal::Transport { .. } => 10,
+            }),
+        };
+        let loss = match self.view.conditions.loss {
+            Loss::Standard {} => None,
+            Loss::Town { .. } => Some(0),
+            Loss::Hero { .. } => Some(1),
+            Loss::Time { .. } => Some(2),
+        };
+        (victory, loss)
+    }
+
     /// The name of several of the creature `creature`.
     fn creatures(&self, creature: u16) -> String {
         let key = format!("creature.{}", (self.creature)(creature));

@@ -40,6 +40,10 @@ E12 and every epic before it are done (`docs/epics/E12-archive.md`, `E12-log.md`
   Cartographer bought tells its visitor so (`NothingGained`, ADV-VIS-001), and an artifact the map places is
   named in the observation as a random one's draw is (ADV-PIK-007).
 
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, second half, `map-client/e24-last-b`, `cross-lane` with the user's consent; **changed in your paths, for your
+  review; nothing to do**): a hero's step is told whole, with the end its viewer does not see (ADV-FOG-004, ADR-0016 point 6); a visit that goes on after its guard's is told
+  (GAM-DEC-007, `rests.rs`); a monster's treasure without room told (ADV-MON-011); a quest's words: the variant and the seer of a visited hut, what the hero does not bring, the reward's
+  experience (ADV-QST-014, `state/quest_words.rs`); the scenario information's facts (GAM-SCN-001, `h3_game::scenario`); `h3_map::writer` writes a situation's quest texts and a treasure.
 - 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in
   your paths, for your review; nothing to do**): a held `Walk`'s visit from beside and its unpaid last step are steps of their own (GAM-DEC-014,
   `WalkPlan::ends_by_a_step`); an artifact on the map is told (ADV-PIK-007; one the map places since the task's second pull request, R-l5-1: the

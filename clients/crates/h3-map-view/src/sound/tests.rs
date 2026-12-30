@@ -980,6 +980,27 @@ fn another_s_turn_plays_its_tune_alone_and_the_own_start_the_map_s_again() {
 }
 
 #[test]
+fn what_another_loop_left_playing_ends_as_it_hands_back() {
+    // E24 L8b: the others' turns the host shows again play in the map's slots by a sound of their
+    // own; at their end each slot and the step's sample end, filled by this one or not.
+    let home = Pos { x: 1, y: 1, z: 0 };
+    let mut s = sound(tiles(4, |_, _| 2, |x, _| (x == 2).then_some(1)));
+    s.start(0, [1, 1, 0], None);
+    s.walk_start(1, home);
+    s.take();
+    s.handed(5);
+    let slots = (0..SLOTS).map(|slot| (5, Cue::LoopStop { slot }));
+    let ends: Vec<_> = core::iter::once((5, Cue::StepStop)).chain(slots).collect();
+    assert_eq!(s.take(), ends);
+    assert!(!s.stepping());
+    // The own start fills them anew.
+    s.own_turn(5, [1, 1, 0], None);
+    let cues = s.take();
+    assert!(cues.iter().any(|(_, c)| matches!(c, Cue::Loop { .. })));
+    assert!(!cues.iter().any(|(_, c)| matches!(c, Cue::LoopStop { .. })));
+}
+
+#[test]
 fn at_a_sound_volume_of_0_the_surroundings_are_not_looked_for() {
     // E24 M8, the second look (design-m8 §8.53; `ambient_sounds_at` 0x41844D): at 0 a step's end
     // leaves the loop as it stands, a selection's ends it and finds none; raised, the next scan

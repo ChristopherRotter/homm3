@@ -779,22 +779,36 @@ fn a_host_shows_the_turns_from_before_the_view_s_beginning_again() {
     // E24 L8 (the review's R-l8-1): a view that begins inside its own turn, a loaded game's, has
     // no other's turn of its own; the host that has them takes Replay Opponent Turn.
     let (start, mut l, _) = own_turn(true);
+    // A hot seat's view left in the round, a seat taken again in another's turn: the view has some
+    // of them, the host all.
+    let mut part = l.clone();
+    assert!(part.replayable() && !part.replay_hosted());
+    part.host_replays(part.next_turn);
+    replay(&mut part, 2700);
+    assert_eq!(part.screen_asked().map(|a| a.screen), Some(Screen::Replay));
     l.screens.others = None;
     assert!(!l.replayable() && !l.replay_hosted());
-    Arc::make_mut(l.host.as_mut().unwrap()).screens.replays = true;
+    l.host_replays(l.next_turn);
     assert!(l.replay_hosted());
     replay(&mut l, 2700);
     let asked = l.screen_asked().unwrap();
     assert_eq!((asked.at, asked.screen), (2701, Screen::Replay));
     assert!(!l.drawn().replaying && l.missed.is_none());
     let (hero, view) = (l.hero, l.view);
+    l.take_cues();
     l.close_screen(2701, Shut::Replay, Some(closing(4000)));
     l.run(4000, &[]).unwrap();
+    // What its loop left playing in the map's slots ends (R-l8b-4).
+    assert!(l.take_cues().contains(&(4000, Cue::LoopStop { slot: 3 })));
     // The viewer's turn as it stood, its hero lifted again.
     assert!(l.screen_asked().is_none() && l.idle() && l.lifted);
     assert_eq!((l.hero.map(|h| h.at), l.view), (hero.map(|h| h.at), view));
-    // The view's own come first once another's turn was told it.
-    l.others_begin();
+    // The next turn's are the view's own.
+    l.next_turn += 1;
+    assert!(!l.replay_hosted());
+    // A view without a host takes none.
+    l.host = None;
+    l.host_replays(l.next_turn);
     assert!(!l.replay_hosted());
 
     // The host's: a loop of the same turns that shows them again from its start on.
@@ -808,6 +822,7 @@ fn a_host_shows_the_turns_from_before_the_view_s_beginning_again() {
     assert!(Loop::told_of_the_map(&alone.turns) && !Loop::told_of_the_map(&[]));
     let mut l = Loop::start(rules(Bugs::Original), &alone).unwrap();
     assert!(l.drawn().replaying && l.player == 1);
+    assert!(l.take_cues().contains(&(0, Cue::LoopStop { slot: 3 })));
     assert!(l.heroes[WALKER].at != end && first != end);
     on(&mut l, &BTreeMap::new(), 1, WALK_MS);
     assert!(!l.drawn().replaying && l.idle());
@@ -842,6 +857,25 @@ fn a_replay_wants_a_turn_that_told_something_of_the_map() {
     };
     assert!(!start.turns.is_empty() && !after(&|_| ()));
     assert!(after(&|n| n.heroes = vec![(WALKER, hero)]));
+    // Nor what this machine's host alone shows (R-l6-5): the hourglass's level, a hero whose turn came
+    // and who stood still; what he took from beside is something.
+    let walk = start.turns.iter().find_map(|n| n.walks.first()).unwrap();
+    let still = Steps {
+        steps: Vec::new(),
+        ends: Vec::new(),
+        glass: vec![(0, 3)],
+        ..walk.clone()
+    };
+    let level = Steps {
+        hero: usize::MAX,
+        ..still.clone()
+    };
+    assert!(level.bare() && !after(&|n| n.walks = vec![level.clone(), still.clone()]));
+    let took = Steps {
+        ends: vec![End::default()],
+        ..still.clone()
+    };
+    assert!(after(&|n| n.walks = vec![took.clone()]));
     assert!(after(&|n| n.taken = vec![0]) && after(&|n| n.flags = vec![(0, 1)]));
     assert!(after(&|n| n.lost = vec![0]) && after(&|n| n.gone = vec![0]));
     assert!(after(&|n| n.boats = vec![boat]));

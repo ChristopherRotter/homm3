@@ -28,14 +28,16 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 
 ## The pack (`packs/wog/`)
 
-- `core.toml` and `battle.toml` are generated: `cargo run -p h3-harvest -- --install original-data/install --wog original-data/wog/era-2.304 --out packs` (all four LODs of `install/Data/` and `Heroes3.exe` staged; it writes SoD's packs too: `git status` must show only `packs/wog/`). `adventure.toml` is hand-written; every new creature goes into its `not_random_monsters` (a test holds the two together; WOG-Q10).
+- Every file is generated: `cargo run -p h3-harvest -- --install original-data/install --wog original-data/wog/era-2.304 --out packs` (all four LODs of `install/Data/` and `Heroes3.exe` staged; it writes SoD's packs too: `git status` must show only `packs/wog/`). `adventure.toml` starts with the hand-written `crates/h3-harvest/src/wog/adventure.toml`; every new creature goes into its `not_random_monsters` (a test holds the two together; WOG-Q10).
 - **The engine draws from whole lists:** a creature of a faction and level, an artifact of a class added to the pack is at once in every such draw. For the artifacts that is wanted (decision 24, a difference from ERA): an artifact needs a class that fits and a cost, or the merchants stock what nobody can buy.
 - A new file in `packs/wog/` stays out of the server's download by `LEFT_OUT` in `packaging/archive_files.py`; the entry goes when WoG is played.
 
 - **A creature's own number is not its row in the raw table:** `ZCrTrait.txt` has blank rows between its groups; go through `creature_rows_of`.
 - `wog.toml` is generated too; its keys are explained at its head (`WOG_HEAD` in `pack.rs`). A new harvested file goes into `Pack::files`: `main.rs` and the original-data check go by it.
 
-- **WoG's own tables are in `.data` past the file's end** (0x7B5000 on): they are empty in the file and filled at the start by the copy table (0x78BFA8 on: source, target, length), the patch table (0x789080 on) and code. Look for a write to an address inside a table too (the Crimson Shield's +2 Defense is one `mov`).
+- **WoG's own tables are in `.data` past the file's end** (0x7B5000 on): they are empty in the file and filled at the start by the copy table (0x78BFA8 on: source, target, length), the patch table (0x789080 on) and code. Look for a write to an address inside a table too (the Crimson Shield's +2 Defense is one `mov`; the banks' creatures are 41 of them at 0x7013E7).
+- **Compare WoG's `Z…` tables with SoD's of the old name** (`zcrbank` with `CrBanks`, `zcrgn1` with `CrGen1`): T1c compared equal names only and missed that WoG changes the Naga Bank.
+- **A popup or the guide can tell another rule than the code** (the darkness' radius, the 8th level's "dwelling of level 7"): the code decides, the difference goes into the survey.
 
 ## The readers (`h3-harvest`'s `wog` module)
 

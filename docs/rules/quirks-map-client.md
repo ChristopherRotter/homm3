@@ -17,6 +17,19 @@ Known differences between the original's screens and ours that the user's word k
 - Regression test: `clients/crates/h3-map-client/src/play/tests/start.rs` (single, hot seat), `clients/crates/h3-map-client/src/remote/tests/setups/link/seat.rs`, `each_player_of_a_begun_game_is_asked_of_its_bonus_s_combination_in_its_own_first_turn`
 - Decided by / date: the user, 2026-12-23
 
+### MCL-QUIRK-116 — Sleep's button lit with a town chosen after a hero is lost
+- Class: display slip, fixed in play (the user, 2026-12-29, MCL-Q524 (b)); `Bugs::Original` draws the recordings'
+- Context / rules affected: the map client's adventure screen (design-last §9.40); no rule of an engine lane
+- Original behavior: the visit in which the selected hero is lost ends by drawing sleep's button for that hero (`visit_and_update` 0x4AAB3F: any hero given), after the next choice was made. With no hero left a town is chosen, and the button stays lit until the next choice; pressing it does nothing. Cast a spell's (0x403BF0) also asks for the hero's owner, which it no longer has, and stays as it was.
+- Intended/expected behavior: disabled with no hero selected, as the choice of a town draws it.
+- Impact: cosmetic: a lit button that does nothing.
+- Community status: not documented.
+- Sources: code reading and recordings (E24 L4; `after-lost`, `after-draw`).
+- Flag: none (the client's profile: `h3_map_view::live::Buttons::sleep`)
+- Defaults: faithful = fixed, strict-fixed = fixed; the recordings' comparison the original's
+- Regression test: `a_draw_takes_the_selected_hero_then_the_defending_one` (`clients/crates/h3-map-view/src/timeline/tests/aftermath.rs`)
+- Decided by / date: the user, 2026-12-29 (MCL-Q524 (b), as recommended)
+
 ### MCL-QUIRK-126 — The day's turns in one colour order, computers among the humans
 - Class: known difference, kept, no flag (the user, 2026-12-29, on the review's R-l2-1: "Retain strict color order; known difference")
 - Context / rules affected: game, GAM-TRN-001 (the day's groups)
@@ -28,6 +41,45 @@ Known differences between the original's screens and ours that the user's word k
 - Flag: none
 - Defaults: colour order in every profile
 - Regression test: `quick_combat_at_the_start_comes_before_a_computer_that_plays_first` (`clients/crates/h3-map-client/src/hot_seat/tests/computers.rs`: Red's computer before the humans Blue and Tan)
+- Decided by / date: the user, 2026-12-29
+
+### MCL-QUIRK-136 — An object the player sees nothing of decides which of two others lies on top
+- Class: known difference, kept, no flag (hidden information, `docs/06-security.md`, as `Q-0002`; the user, 2026-12-29, MCL-Q558 (a), as recommended)
+- Context / rules affected: the map's drawing (`h3_map_view::objects`), in the regular view and the puzzle map; no rule of an engine lane (its views tell no such object)
+- Original behavior: an object's entry stands on every tile of its picture's rectangle, also where the picture is empty (`place_object_tiles` 0x505B20), and a new object is compared at an equal layer with the one it walks past alone (`tile_draw_insert` 0x505230), so an object between two others can decide their order on a tile where it draws nothing itself, its own cells all in the fog.
+- Intended/expected behavior: the two ordered as the viewer was told them, without the third; the original's order once a cell the third draws is explored.
+- Impact: cosmetic: which of two pictures lies on top on a tile. On the 159 shipped maps 587 places, 570 where both draw a pixel, of 230,989 entries that draw nothing on a tile with two others or more; seen only while nothing of the third object is.
+- Community status: not documented.
+- Sources: code reading and the real-asset gate's count (E24 L8b, `docs/epics/E24-design-last.md` §9.85; `h3-map-view check-assets`, `orders_by_unseen`).
+- Flag: none
+- Defaults: as told, in every profile
+- Regression test: `a_fallen_object_leaves_the_others_in_the_order_it_gave_them` (`clients/crates/h3-map-view/src/objects/tests.rs`: the lists with the third object and without it, the two in the other order)
+- Decided by / date: the user, 2026-12-29
+
+### MCL-QUIRK-137 — The scenario information's popups are framed in blue before a game's first message box
+- Class: display slip, fixed in play (the user, 2026-12-29, MCL-Q560 (a), as recommended)
+- Context / rules affected: the client's scenario information during a game (`docs/epics/E24-design-last.md` §9.86); no rule of an engine lane
+- Original behavior: the popups of a town, a hero and a bonus and the teams' dialog give their frame no colour. Play keeps `dialgbox.def` loaded to its end (`adventure_manager_start` 0x4071C8, its table 0x65F4C4) and every message box gives that one copy the viewing player's colours (`message_box_build` 0x4F6B49), so these popups come in the colours of the last box's player, and in the file's blue before the first box of a game.
+- Intended/expected behavior: the viewing player's colours always, as every other box of a game.
+- Impact: cosmetic: the frame's colour, on a map without a message on its first day, until any box.
+- Community status: not documented.
+- Sources: code reading; the frame after a box recorded (E24 L8b, `clients/capture/shell/information.toml`, `info-pair`: red for Red), the blue one read alone.
+- Flag: none
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `it_takes_nothing_but_back_and_the_right_presses` (`clients/crates/h3-view/src/shell/scenario/tests/informing.rs`)
+- Decided by / date: the user, 2026-12-29
+
+### MCL-QUIRK-141 — A quest for primary skills counts the days to a deadline it does not have
+- Class: fix, no flag in play (the user, 2026-12-29, MCL-Q566 (b), as recommended); the recordings' comparison keeps the original's
+- Context / rules affected: adventure, ADV-QST-004 and ADV-QST-006 (a visit's texts and the deadline: the engine tells the text's kind alone, the words are the client's); the map client's quest visits (`docs/epics/E24-design-last.md` §9.96)
+- Original behavior: the default progress text of a primary skills quest is given the days left without a test of the deadline (0x56DC82), so a quest without one ends with the days to day -1, a negative number; the map's own text and every other type's test it first (0x56D240, 0x56D310).
+- Intended/expected behavior: the days with a deadline alone, as every other text of the visits.
+- Impact: cosmetic: a sentence with a number that means nothing.
+- Community status: not documented.
+- Sources: code reading and a recording, exact twice (E24 L9b, `clients/map/timelines/quest-skills.txt`).
+- Flag: none in play (`Bugs::Original` words the recordings')
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `the_primary_skills_default_progress_counts_the_days_without_a_deadline_too` (`clients/crates/h3-map-view/src/quest_visit/tests.rs`: both sides)
 - Decided by / date: the user, 2026-12-29
 
 ### MCL-QUIRK-146 — The Kingdom Overview shows a dwelling of four creatures as one of one creature

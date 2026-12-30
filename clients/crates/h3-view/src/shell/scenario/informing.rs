@@ -198,8 +198,8 @@ impl Scenario {
 /// colours: play keeps `dialgbox.def` loaded (`adventure_manager_start` 0x4071C8, its table
 /// 0x65F4C4), and each message box gives that one copy the viewing player's colours
 /// (`message_box_build` 0x4F6B49), so the popups, which give it none, come in them too; the screen's
-/// own before a game come in the file's. *A difference of the original's before the first box of a
-/// game: the file's blue (MCL-Q560).*
+/// own before a game come in the file's. *The original's before the first box of a game are the
+/// file's blue still: a slip, the user's answer (MCL-Q560 (a), `MCL-QUIRK-137`).*
 pub(super) fn framed(boxed: &MessageBox, player: u8) -> Shown {
     let mut shown = boxed.shown.clone();
     let of = |item: &Item| match item {

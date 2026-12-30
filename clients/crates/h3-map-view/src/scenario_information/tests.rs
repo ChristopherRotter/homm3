@@ -219,6 +219,65 @@ fn the_losses_and_the_standard_victory_say_theirs() {
 }
 
 #[test]
+fn the_pictures_are_the_settled_conditions() {
+    // The review's R-l8b-1: by the game's own conditions, as the words; the map's own tell another
+    // where the build dropped a goal or a loss that cannot count (GAM-VIC-002).
+    let (mut view, told, texts) = (view(), told(), texts());
+    let mut marks = |victory: Option<Goal>, loss| {
+        view.conditions.victory = victory.map_or(Victory::Standard {}, |goal| Victory::Special {
+            goal,
+            standard_also: false,
+            computers_too: false,
+        });
+        view.conditions.loss = loss;
+        let sources = Sources {
+            view: &view,
+            told: &told,
+            texts: &texts,
+            creature: &|handle| handle,
+        };
+        sources.marks()
+    };
+    let (count, town) = (1, 0);
+    let goals = [
+        Goal::Artifact { artifact: 7 },
+        Goal::Creatures {
+            creature: 13,
+            count,
+        },
+        Goal::Resources {
+            resource: 6,
+            amount: 9000,
+        },
+        Goal::Upgrade {
+            town,
+            hall: 1,
+            fort: 1,
+        },
+        Goal::Grail { town: None },
+        Goal::Hero { hero_type: None },
+        Goal::Capture { town },
+        Goal::Monster {},
+        Goal::Dwellings {},
+        Goal::Mines {},
+        Goal::Transport { artifact: 7, town },
+    ];
+    for (code, goal) in (0_u8..).zip(goals) {
+        assert_eq!(marks(Some(goal), Loss::Standard {}), (Some(code), None));
+    }
+    let hero_type = None;
+    let losses = [
+        Loss::Town { town },
+        Loss::Hero { hero_type },
+        Loss::Time { days: 7 },
+    ];
+    for (code, loss) in (0_u8..).zip(losses) {
+        assert_eq!(marks(None, loss), (None, Some(code)));
+    }
+    assert_eq!(marks(None, Loss::Standard {}), (None, None));
+}
+
+#[test]
 fn a_condition_names_a_hero_as_the_map_does() {
     // The map's own name of a hero the viewer never met: by its id, before its type's.
     let (mut view, told, texts) = (view(), told(), texts());

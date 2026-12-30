@@ -20,8 +20,12 @@ The epic's list, each a branch of the run above. **Status:** in progress.
 
 ## Inbox
 
-Other lanes write to the lane's `QUEUE.md`; what belongs to the last task is moved here. Left: 2026-12-28 (L4), the others L11's.
+Other lanes write to the lane's `QUEUE.md`; what belongs to the last task is moved here.
 
+- 2026-12-29 (the last task's integrator; **small, for whoever takes the next step here**): (1) **every record on `e09-travel-36.h3m` is refused by the record
+  viewer** (`travel-grail-lost`'s two; L12's review, R-l12-6), since 6 December: the map holds a Grail, which the import takes as the setup's and
+  `h3_map_view::engine::kept` still counts as an object. The record player's on a map's file alone. (2) The status bar keeps the hint of the object under
+  the pointer below the game's first box; the original's is empty (`opt-restart`'s `map`, the client lane's inbox, 2026-12-29).
 - 2026-12-28 (the client lane, the inbox sweep, `client/inbox-2026-12-28-book`, `cross-lane`; **changed in your
   crates, for your review; nothing to do but the last point**): your `MCL-STUB-96` and `MCL-STUB-108` are lifted,
   `MCL-STUB-125` for the battles shown. `page_turn` moved to `h3-view` (`h3_map_view::page_turn` still names it); a

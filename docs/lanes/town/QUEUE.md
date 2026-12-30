@@ -16,6 +16,8 @@ every task in `E09-log.md`). Next: E34's batch T (the inbox).
   place is the hero the player chose; `tavern_slot_replace` 0x4C86F1) and **the Castle Gate to allied Infernos** (HR-16: the
   allies' towns with the building join the list, `town_castle_gate` 0x5D84A0; beside TWN-QUIRK-29, which is about whose visitor goes).
 
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, second half, `map-client/e24-last-b`, `cross-lane` with the user's consent; **changed in your paths, for
+  your review; nothing to do**): `MarketAnswer::Ask`, a computer's alone, asks a human ally for a resource and moves nothing (ADV-MKT-009; `h3-game`'s `state/market.rs` and `town`'s tests).
 - 2026-12-29 (the map client's sub-lane 1, E24's last task, `map-client/e24-last`, `cross-lane` with the user's consent; **changed in your
   paths, for your review; nothing to do**): your town list (TWN-LST-001) stays, the one we built the same night is gone. The packs' `touches` and
   TWN-PUZ-002 as amended: which tiles an uncovered puzzle piece opens (`TWN-STUB-26` lifted, MCL-Q557). TWN-VEW-009: an ally's visitor of the

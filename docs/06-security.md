@@ -479,7 +479,7 @@ T77 to T83 implement it, each with its view tests; the fold gate checks that eve
   they name by id (every hero's own name is told to all, GAM-HER-006), and the
   monster's creature, level and part of the map (thirds of its side), never its tile. The original
   shows it to every player, so this query alone tells one another's faction: an observation still
-  keeps it to its player (v166). MCL-Q559, open.
+  keeps it to its player (v166). MCL-Q559 (a), the user, 2026-12-29: as the original's, in this window alone.
 - **The obelisks' marks** are their team's: each player sees its own team's count (v of n) and
   puzzle, never another team's; `ObeliskVisited` goes to the visitor's team alone.
 - **Travel's checks:** Town Portal's destination, mastery, points and mana are derived on the
@@ -718,7 +718,8 @@ E12 T12, accepted at ADV-Q73; built by T13b to T19 and audited by T20 (as built 
   map gives it a look of its own, which every player knows) and a monster by its creature and
   anchor, with its text's variant and its seer's name (ADV-QST-014; E24 L9, protocol v171); since
   protocol v172 (E24 L9b) the progress text tells what of the list the hero does not bring, which
-  only its own hero and treasury decide, the map's own text comes with the visit's event or the
+  only its own hero and treasury decide, and a refusal which of the engine's own rules it is (its own army or
+  its own hero's room for a reward its log tells it already; MCL-Q567 (b)), the map's own text comes with the visit's event or the
   question alone, and the seer of a hut the player visited stays in its view's `known` once the quest is gone; a quest object's view shows its type alone. Another player's visits, the visited
   bits and the defeat records are in no view (a property over the views, E12 T17).
 - **The question, the take and the reward** are the visitor's owner's: a resources mission's

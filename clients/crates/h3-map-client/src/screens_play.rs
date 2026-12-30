@@ -178,9 +178,11 @@ impl<'a> Fixed<'a> {
             Bugs::Fixed => seat_name(texts, colour, names.get(&colour).map(String::as_str)),
         };
         let humans = view.players.iter().filter(|p| p.human).count();
+        let mut entry = crate::setup::entry(map);
+        (entry.victory, entry.loss) = sources.marks();
         Ok(Informed {
             title: texts.text(h3_map_view::scenario_information::KEYS[0], &Args::new()),
-            entry: crate::setup::entry(map),
+            entry,
             rows: sources.rows(&name),
             local: s.colour(),
             difficulty: told.difficulty,
