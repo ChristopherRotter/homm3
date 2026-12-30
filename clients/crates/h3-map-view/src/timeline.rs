@@ -4767,7 +4767,14 @@ impl Loop {
             self.draw_minimap();
         }
         self.draw(t);
-        // The town screen's visitor chosen (E24 M7 T3a, `town_screen_open`'s `hero_select`).
+        // The town screen's visitor chosen (E24 M7 T3a, `town_screen_open`'s `hero_select`): the one
+        // selected, on the tile the map keeps of him, as he faces now (E24's soak: one back in the town
+        // he had set out from faced as he had there).
+        if let (Some(index), Some(hero)) = (self.index, self.hero)
+            && let Some(kept) = self.heroes.get_mut(index).filter(|h| h.at == hero.at)
+        {
+            *kept = hero;
+        }
         let standing = select.and_then(|tile| {
             (0..self.chosen.heroes.len()).find(|&i| {
                 self.chosen_hero(i)
@@ -13319,6 +13326,8 @@ impl Loop {
         };
         if let Some(index) = standing {
             self.heroes[index] = hero;
+            // (In sight again: the next tile explored took him off as one still gone, E24's soak.)
+            self.strayed.retain(|&i| i != index);
             // Another player's walker told elsewhere (a teleport) or turned (E24 M8 T11): it stands
             // there, chosen again for its next walk; else its old tile came back with that choice.
             if self.ai.is_some() && self.index == Some(index) {

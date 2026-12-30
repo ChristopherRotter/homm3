@@ -792,8 +792,11 @@ MCL-Q49, another builder's.)
   `key-enter` against the viewer 0 pixels in 9 frames (its scroll speed is 0, now named in the sequence: the
   recording had it, the viewer took 1); `key-enter-hero` and `gate-arrows` against play (§9.111, §9.118); the drag
   (§9.117); a walk on a road with `road_step_sounds` starts `horse22.wav`, without it `horse02.wav`.
-- **After it:** the map's keys N and L (`MCL-STUB-184` lifted, §9.111), read in the code, no recording. **Left:**
-  `leave.window.txt` played on the next build.
+- **After it:** the map's keys N and L (`MCL-STUB-184` lifted, §9.111), read in the code, no recording.
+- **On the final binaries** (1586da26a and b61ac6022): `leave.window.txt` (N's question closed by Escape, L's taken: play
+  ends in Load), the same with N taken (`NewGame`), both keys nothing in a hot seat; `ally-events.window.txt` with its five
+  commands; `refused.online.window.sh`, both refusals in M8's two boxes, the dialog as it was. Mended for them: `h3play.py`
+  takes `expect` lines after `over`, the refused Host's script the window's new title.
 - **For the epic:** a kept window game that presses Enter where no box is
   open now opens the hero's or the town's screen, as the original.
 
@@ -924,6 +927,9 @@ L4, L6, L11, L12, the second halves of L5, L8 and L9, the reviews' findings and 
   - The pickup's sound a recording drew (L9b, `sequence::Drew`) holds for the raised creatures' box too (L4, `Loop::pickup_pick`); a visit that goes on (L4) carries
     L9b's errand and L12's decision; each end of a computer's walk names its message (L12) beside its dissolves (L6).
   - M8's ways of a hero asked once a stand (§8.70) serve Move Hero with a Castle Gate's old arrows as well (L11, `Loop::move_strayed`).
+- **`battle-garrison` nearer to the original:** a scripted game's other players are computers now (L12's `--humans`, MCL-Q83 (a)), so Auto Combat is enabled in the battle that
+  fades in, as the original's. Recorded three times more under Wine: 0, 0 and 6 207 pixels differ in the dissolve's three frames (1 476, 1 585 and 7 865 before), the same each time, one screen
+  a millisecond off the recorded timeline; what is left is `MCL-STUB-187`. Its digests are recorded anew.
 - **Built twice:** a game the server does not host said in a box (L11, §9.115; M8's close, #1887, §8.71): M8's stays.
 - **Found by the join and its tests:** two pairs of tests shared a map file's name and one deleted the other's; `remote::tests::a_quiet_seat_keeps_its_connection_alive` failed at
   random (its second drain could take the Pong the third waited 60 s for); `opt-blue` (the shell's recipe): a single human's first day's boxes wait for his own turn now, 7 of 7 exact.

@@ -2743,6 +2743,48 @@ fn a_town_s_track_plays_on_after_its_close_until_the_map_asks_for_its_own() {
 }
 
 #[test]
+fn a_hero_back_in_the_town_he_set_out_from_faces_as_he_came() {
+    // E24's soak: the visitor's selection at the town screen's close took the hero the map kept of
+    // his last choice, there with his face to the way he stood then.
+    let mut start = sounded_entry(true);
+    let index = start.index.unwrap();
+    let (lists, ..) = choosing("choose-lists");
+    let mut chosen = lists.chosen.heroes[0].clone().unwrap();
+    (chosen.hero, chosen.path) = (index, Vec::new());
+    start.chosen.heroes = vec![Some(chosen)];
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    let click = Action::Click(tile(21, 17));
+    l.run(1, &[click]).unwrap();
+    l.run(2, &[click]).unwrap();
+    for t in 3..=900 {
+        l.run(t, &[]).unwrap();
+    }
+    let gate = Hero {
+        at: at(21, 17),
+        facing: Direction::East,
+    };
+    assert_eq!(l.hero, Some(gate));
+    l.heroes[index] = Hero {
+        facing: Direction::South,
+        ..gate
+    };
+    let asked = l.town_asked().unwrap();
+    let closing = Closing {
+        at: 950,
+        point: [700, 300],
+        told: None,
+        select: Some([21, 17, 0]),
+        after: None,
+        music: None,
+    };
+    l.close_town(asked.at, Some(closing));
+    for t in 901..=960 {
+        l.run(t, &[]).unwrap();
+    }
+    assert_eq!((l.hero, l.heroes[index]), (Some(gate), gate));
+}
+
+#[test]
 fn the_end_of_space_s_visit_asks_no_track() {
     // E24 M7 T8b (MCL-Q47: Space's visit never asks for the terrain's music, 0x408E65; a click's
     // walk's end and a key's step do): the step's end with the loop's last move Space's, a town's

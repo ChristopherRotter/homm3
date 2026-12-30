@@ -54,6 +54,22 @@ fn stands(l: &Loop, index: usize) -> Option<Pos> {
 }
 
 #[test]
+fn a_hero_gone_out_of_sight_and_told_again_stays_as_more_is_explored() {
+    // E24's soak: a hero that walked out of the viewer's sight, told again within a walk of the
+    // viewer's, left the map as its next step explored his tile. One not told again does (E24 L6).
+    let mut l = standing();
+    let fog = [at(0, 6), at(1, 6)];
+    l.hide(&fog);
+    let id = l.hover.as_ref().unwrap().facts().heroes[1].0;
+    l.strayed = vec![1, 2];
+    assert_eq!(l.see(&seen(id, fog[0], None)), 1);
+    l.heroes[2].at = fog[1];
+    assert!(l.explore(&fog));
+    assert_eq!((stands(&l, 1), stands(&l, 2)), (Some(fog[0]), None));
+    assert!(l.strayed.is_empty());
+}
+
+#[test]
 fn a_hero_sighted_again_or_where_another_stood_is_its_own() {
     // R3-5: a hero told on the tile another was last seen on is added, the stale one off the map
     // and the mouse-over; R3-6: one told again elsewhere is taken there, in its boat; told twice
