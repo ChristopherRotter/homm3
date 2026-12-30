@@ -2262,13 +2262,13 @@ fn a_picture_over_a_hidden_battle_s_box_tells_what_it_is() {
     let [_, open] = pressed[..] else {
         panic!("{pressed:?}");
     };
-    let start = won(super::choices::chosen(Style::Choose, None));
+    let start = won(choices::chosen(Style::Choose, None));
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     for t in 1..open {
         l.run(t, d.actions.get(&t).map_or(&[][..], Vec::as_slice))
             .unwrap();
     }
-    super::popups::held_late(&mut l, open, [462, 380]);
+    popups::held_late(&mut l, open, [462, 380]);
     assert!(l.switching.is_some());
 }
 
