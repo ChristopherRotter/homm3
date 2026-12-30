@@ -734,6 +734,8 @@ inputs = [
 id = "key-enter"
 situation = "seq-walk"
 ms = 1500
+# recorded without one named: the harness's settings scrolled a tile a step, speed 0 (a first run's is 1)
+scroll_speed = 0
 points = 2000
 why = "Enter with nothing open: the hero standing on its tile chosen again, the view centred on it"
 inputs = [

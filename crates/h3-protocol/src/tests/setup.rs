@@ -395,6 +395,12 @@ fn a_join_is_refused_with_nothing_changed() {
         refused(&mut s, CY, join(name), Refusal::BadName);
     }
     assert!(is_name("Nineteen characters") && is_name("Été"));
+    // Nor one that reads as the system's lines' mark (v172); a game may be named so.
+    for name in ["System", "<SYSTEM>", " sys-tem: "] {
+        assert!(is_name(name) && !is_player_name(name));
+        refused(&mut s, CY, join(name), Refusal::BadName);
+    }
+    assert!(is_player_name("Systema") && is_player_name("The System") && is_player_name("???"));
     // A player's name holds one more than a game's (E24 M8 T10): the name edit's room.
     let twenty = "Twenty characters!!!";
     assert!(!is_name(twenty) && is_player_name(twenty));

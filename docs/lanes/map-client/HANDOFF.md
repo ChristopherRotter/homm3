@@ -16,7 +16,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   verified here before another kit. **M8** (live play against the server; the epic's M8 section,
   design `E24-design-m8.md`, log `E24-log-m8.md`): **all its tasks built**
   (T1 to T8; design-m8 §8.2 to §8.50; the runners `clients/map/games/*.online*.sh`): two players set a
-  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v170**, game
+  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v172**, game
   state hash v51, the whole journal's format 3. **The hand test** of the kit `m8a` played to its end by the user
   (2026-12-22, the log), its findings fixed (design-m8 §8.52 to §8.55), and **T10** built, the known differences made
   the original's (§8.55 to §8.60); the second look's points (§8.62, §8.63), **T11** (§8.64) and his answers of 2026-12-28 and -29 built
@@ -39,8 +39,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   hot seat's hidden question in no record), `-50` (Random Map in a network game), `-54` (the transfer's shares), `-83` (the sound's),
   `-86`, `-88`, `-89`, `-93` (T10's rest, the queue), `-97` (the network load's); every other is the last task's. Free ids: **MCL-Q400**,
   **MCL-STUB-84**.
-- **Open pull requests** (2026-12-29): `map-client/e24-m8-screens` (an ally's meeting after the missed walks, every timer waits for its player's
-  screen; protocol v170, `cross-lane`) and `shared/e24-m8-grace-security` (its line in `docs/06-security.md`). The review branches
+- **Open pull requests** (2026-12-30): `map-client/e24-m8-look3` (the third look's points, §8.69 and §8.70; protocol v172, `cross-lane`; the fourth look, kit 7,
+  passed without an issue) and `shared/e24-m8-look3-security`. In work: `map-client/e24-m8-close` (M8's last small answers and its closure). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review`, `-m6-t9-review` (M6's kits too), `-m7-t8-review`, `-m8-t9-review` and the scratch branches
   `map-client/fm1-cov-tmp`, `-scratch-win-net` are not for merging; merged branches are the user's to delete.
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).

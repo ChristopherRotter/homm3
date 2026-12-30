@@ -1,6 +1,7 @@
-//! The walks a server's waiting view missed, shown before the battle an attack on it opens (E24 M8,
-//! MCL-Q193, design-m8 §8.64), over the loopback and drawn by the view's painter: by a human, two of
-//! them, the server's computer; twice in a turn; a siege; the connection lost while they show.
+//! An attack on a server's waiting view (E24 M8, design-m8 §8.69), over the loopback and drawn by the
+//! view's painter: the attacker's walk as it happens, the battle, all of it again at the viewer's own
+//! turn; by a human, two of them, the server's computer; twice in a turn; a siege; the connection lost
+//! while the walk shows.
 
 use std::path::Path;
 use std::time::Duration;
@@ -16,7 +17,7 @@ use h3_protocol::wire::game::{Answer, Decision, Pos as WirePos, SkillOffer};
 
 use super::graft::{View, row};
 use super::loser::{Leaves, fought, in_turn};
-use super::missed::shown_again;
+use super::missed::{aside, shown_again};
 use super::{CASTLE, MapFile, links, online_view, waited_on};
 use crate::hot_seat::tests::{hero, strike};
 use crate::paint::{self, Assets};
@@ -55,7 +56,7 @@ fn map(name: &str, heroes: &str, towns: &str) -> MapFile {
 }
 
 /// The tiles `view` shows walked again, with their player's crest, from now on to the viewer's own
-/// turn or a battle against it.
+/// turn.
 pub(super) fn walks(view: &mut View<'_>) -> Vec<(u32, (u8, u8))> {
     let shown = shown_again(view);
     assert!(shown.iter().all(|w| w.centred));
@@ -182,10 +183,11 @@ pub(super) fn tiles(crest: u32, from: u8, to: u8, y: u8) -> Vec<(u32, (u8, u8))>
 }
 
 #[test]
-fn two_players_attack_and_each_walk_shows_once() {
+fn a_viewer_attacked_twice_sees_every_walk_as_it_happens_and_all_of_it_at_its_turn() {
     // Purple waits. Red's hero walks past in its sight; Blue's comes and attacks one of Purple's heroes:
-    // Red's walk and Blue's before the battle. It walks on and attacks the other: that walk alone before
-    // the second. It walks home: at Purple's turn only that.
+    // both walks as they are told, then the battle. It walks on and attacks the other: that walk, the
+    // second. It walks home and ends its turn: at Purple's turn every walk, from the map as it was, each
+    // beaten hero fading out where it fell.
     crate::script::tests::with_assets(|assets| {
         let heroes = format!(
             "{{ at = [5, 9], class = 2, map_army = [[0, 1]] }}, \
@@ -213,19 +215,19 @@ fn two_players_attack_and_each_walk_shows_once() {
         let mut attacker = online_view(&mut blue, (map, &rules), (BLUE, 1), &mut b);
         assert_eq!(attacker.walk(1, second, row(4, 8, 5)).unwrap(), None);
         attacked(&mut waiting, &mut view);
-        let begun = view.t + 1;
         let before = [tiles(0, 5, 7, 9), tiles(1, 4, 7, 5)].concat();
-        assert_eq!(walks(&mut view), before);
-        assert_eq!(view.replay.called().unwrap().0, begun);
+        assert!(view.replay.called().is_none());
+        assert_eq!(aside(&mut view), before);
+        assert_eq!(view.replay.called().unwrap().0, view.t);
         let mut both = (&mut waiting, &mut view);
         let selected = battle((both.0, both.1), (&mut attacker, None), true);
         assert_eq!(selected, Selected::Hero(0));
         afresh(assets, both.1);
         assert_eq!(attacker.walk(4, second, row(7, 12, 5)).unwrap(), None);
-        // (The first battle's fade and its loser's leave shown, nothing of a walk.)
+        // (The first battle's fade and its loser's leave shown.)
         both.1.show(both.1.t + 2_000);
         attacked(both.0, both.1);
-        assert_eq!(walks(both.1), tiles(1, 7, 11, 5));
+        assert_eq!(aside(both.1), tiles(1, 7, 11, 5));
         battle((both.0, both.1), (&mut attacker, None), true);
         assert_eq!(attacker.walk(5, second, row(11, 9, 5)).unwrap(), None);
         attacker.end_turn(6).unwrap();
@@ -233,16 +235,31 @@ fn two_players_attack_and_each_walk_shows_once() {
         both.1.show(both.1.t + 2_000);
         both.1.graft(both.0).unwrap();
         both = (both.0, both.1);
-        assert_eq!(walks(both.1), tiles(1, 11, 9, 5));
+        let mut again = both.1.replay.clone();
+        let from = both.1.t;
+        let whole = [before, tiles(1, 7, 11, 5), tiles(1, 11, 9, 5)].concat();
+        assert_eq!(walks(both.1), whole);
+        let mut fell: Vec<(usize, usize)> = Vec::new();
+        for t in from..both.1.t {
+            let drawn = again.at(t).unwrap().drawn;
+            if let Some(fading) = drawn.fading {
+                let fade = (fading.heroes[0], drawn.left.len());
+                if fell.last() != Some(&fade) {
+                    fell.push(fade);
+                }
+            }
+        }
+        assert!(fell.len() == 2 && fell[0].0 != fell[1].0, "{fell:?}");
+        assert_eq!([fell[0].1, fell[1].1], [1, 2]);
         assert!(!both.1.replay.at(both.1.t).unwrap().drawn.waiting);
         afresh(assets, both.1);
     });
 }
 
 #[test]
-fn a_battle_won_by_the_defender_leaves_nothing_to_show() {
-    // Blue's hero beaten by Red's, who waited: Red's turn begins at once; the walk before the battle,
-    // ended by a click in its middle.
+fn a_click_lays_the_attacker_s_walk_and_its_defeat_shows_again() {
+    // Blue's hero beaten by Red's, who waited, its walk ended by a click in its middle: at Red's turn the
+    // walk whole and the attacker's fade.
     crate::script::tests::with_assets(|assets| {
         let heroes =
             format!("{{ at = [8, 5], class = 2, {STRONG} }}, {{ at = [4, 5], owner = 1, {WEAK} }}");
@@ -263,19 +280,22 @@ fn a_battle_won_by_the_defender_leaves_nothing_to_show() {
         assert_eq!(attacker.walk(1, theirs, row(4, 8, 5)).unwrap(), None);
         attacked(&mut waiting, &mut view);
         view.show(view.t + 150);
-        assert!(view.replay.at(view.t).unwrap().drawn.replaying);
+        assert!(view.replay.at(view.t).unwrap().drawn.aside);
         view.replay.give(view.t + 1, Action::Click([300, 300]));
-        view.show(view.t + 1);
-        assert!(!view.replay.at(view.t).unwrap().drawn.replaying);
+        view.show(view.t + 2);
+        assert!(!view.replay.at(view.t).unwrap().drawn.aside);
+        assert_eq!(view.replay.called().unwrap().0, view.t);
         battle((&mut waiting, &mut view), (&mut attacker, None), false);
         attacker.end_turn(5).unwrap();
         waited_on(&mut waiting, 2_000);
+        view.show(view.t + 2_000);
         view.graft(&waiting).unwrap();
-        for t in view.t..view.t + 4_000 {
-            let drawn = view.replay.at(t).unwrap().drawn;
-            assert!(!drawn.replaying, "{t} ms");
-        }
-        view.t += 4_000;
+        let begins = view.t;
+        let mut again = view.replay.clone();
+        assert_eq!(walks(&mut view), tiles(1, 4, 7, 5));
+        let last = again.at(view.t - 1).unwrap().drawn;
+        assert!(last.replaying && last.fading.is_some());
+        assert!(again.at(begins + 1).unwrap().drawn.left.is_empty());
         assert!(!view.replay.at(view.t).unwrap().drawn.waiting);
         afresh(assets, &mut view);
     });
@@ -284,10 +304,10 @@ fn a_battle_won_by_the_defender_leaves_nothing_to_show() {
 #[test]
 fn a_siege_shows_the_whole_walk_and_selects_the_town_in_a_battle_of_limited_time() {
     // Red's hero comes to Blue's town by three steps and takes it from its garrison. A side has 2 s in a
-    // battle, which stand 15 s for its player's screen (design-m8 §8.68): every step shows, also those
-    // after them, Blue's time running.
+    // battle, which stand 15 s for its player's screen (design-m8 §8.68): every step shows as it
+    // happens, also those after them, Blue's time running; the town's flag at Blue's turn at its place.
     crate::script::tests::with_assets(|assets| {
-        let heroes = format!("{{ at = [7, 11], {STRONG} }}, {{ at = [30, 30], owner = 1 }}");
+        let heroes = format!("{{ at = [7, 11], {STRONG} }}, {{ at = [14, 14], owner = 1 }}");
         let towns = "towns = [{ at = [25, 20], faction = 0, owner = 0, buildings = \"fort\" }, \
              { at = [12, 10], faction = 0, owner = 1, buildings = \"fort\", garrison = [[0, 5], [0, 5]] }]\n";
         let file = map("before-siege", &heroes, towns);
@@ -337,11 +357,12 @@ fn a_siege_shows_the_whole_walk_and_selects_the_town_in_a_battle_of_limited_time
         };
         host.elapse(1, 14_999);
         time(false);
-        assert!(view.replay.at(view.t + 1).unwrap().drawn.replaying);
+        assert!(view.replay.at(view.t + 1).unwrap().drawn.aside);
         host.elapse(1, 15_000);
         time(true);
         view.graft(&waiting).unwrap();
-        assert_eq!(walks(&mut view), tiles(0, 7, 10, 11));
+        let shown = aside(&mut view);
+        assert_eq!(shown[..3], tiles(0, 7, 10, 11));
         let selected = battle(
             (&mut waiting, &mut view),
             (&mut attacker, Some(theirs)),
@@ -352,20 +373,24 @@ fn a_siege_shows_the_whole_walk_and_selects_the_town_in_a_battle_of_limited_time
         waited_on(&mut waiting, 2_000);
         view.show(view.t + 2_000);
         view.graft(&waiting).unwrap();
-        view.show(view.t + 10);
-        let drawn = view.replay.at(view.t).unwrap().drawn;
-        // No step after the battle: Blue's turn at once, the town Red's.
-        assert!(!drawn.replaying && !drawn.waiting);
-        assert!(drawn.owners.iter().any(|(_, owner)| *owner == Some(0)));
+        let taken = |view: &mut View<'_>, t: u32| {
+            let owners = view.replay.at(t).unwrap().drawn.owners;
+            owners.iter().any(|(_, owner)| *owner == Some(0))
+        };
+        let begins = view.t + 1;
+        assert!(!taken(&mut view, begins));
+        assert_eq!(walks(&mut view), shown);
+        let t = view.t;
+        assert!(taken(&mut view, t) && !view.replay.at(t).unwrap().drawn.waiting);
         afresh(assets, &mut view);
     });
 }
 
 #[test]
-fn the_server_s_computer_s_walk_shows_before_its_battle_over_a_lost_connection() {
-    // The server's computer walks to Red's hero and attacks: its steps before the battle, the connection
-    // lost and back while they show; the battle fought through the seat; at Red's turn the steps it took
-    // after it.
+fn the_server_s_computer_s_walk_shows_over_a_lost_connection() {
+    // The server's computer walks to Red's hero and attacks: its steps as they are told, the connection
+    // lost and back while they show; the battle fought through the seat; at Red's turn every step, those
+    // it took after it too.
     crate::script::tests::with_assets(|assets| {
         let heroes = "{ at = [5, 5], class = 2, map_army = [[0, 50]] }, \
              { at = [8, 5], owner = 1, map_army = [[12, 5]] }";
@@ -382,7 +407,7 @@ fn the_server_s_computer_s_walk_shows_before_its_battle_over_a_lost_connection()
         attacked(&mut waiting, &mut view);
         // (Told as the End Turn asked for it, two milliseconds before the last shown.)
         view.t -= 2;
-        assert!(view.replay.at(view.t + 1).unwrap().drawn.replaying);
+        assert!(view.replay.at(view.t + 1).unwrap().drawn.aside);
         // The steps told in sight.
         let told = |view: &View<'_>| {
             let walks = view.start.turns.iter().flat_map(|n| &n.walks);
@@ -403,7 +428,7 @@ fn the_server_s_computer_s_walk_shows_before_its_battle_over_a_lost_connection()
         assert_eq!(lost, [Linked::Lost, Linked::Back]);
         view.graft(&waiting).unwrap();
         assert_eq!(told(&view), before);
-        let shown = walks(&mut view);
+        let shown = aside(&mut view);
         assert!(before >= 2 && shown.len() == before, "{shown:?} {before}");
         let asked = (0..40).find_map(|_| {
             view.show(view.t + 10);
@@ -416,8 +441,10 @@ fn the_server_s_computer_s_walk_shows_before_its_battle_over_a_lost_connection()
         waited_on(&mut waiting, 4_000);
         view.show(view.t + 2_000);
         view.graft(&waiting).unwrap();
-        let after = told(&view) - before;
-        assert!(after > 0 && walks(&mut view).len() == after, "{after}");
+        let whole = told(&view);
+        let again = walks(&mut view);
+        assert!(whole > before && again.len() == whole, "{whole}");
+        assert_eq!(again[..before], shown);
         assert!(!view.replay.at(view.t).unwrap().drawn.waiting);
         afresh(assets, &mut view);
     });

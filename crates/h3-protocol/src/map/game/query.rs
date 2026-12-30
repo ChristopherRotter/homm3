@@ -18,6 +18,7 @@ use h3_game::{Actor, GameRuleset, GameState};
 use h3_heroes::{ArtifactPlace, Position};
 
 use super::command::{army_to_wire, artifact_place, held_step_to_engine, place_to_engine};
+use super::ways::ways;
 use super::{
     ally_hero, amounts, artifact_sales, hero_details, hero_facts, pos, stock_entries, thieves_guild,
 };
@@ -35,7 +36,8 @@ use crate::wire::{Query, WireU64};
 /// hall (`h3_game::GameState::town_offer`), its battle's targets for the side it owns there (the
 /// battle's [`crate::map::query`]; none without a battle of its own; since v163 its battle turn's
 /// whole, [`battle_targets`]), its Thieves' Guild
-/// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111), its puzzle
+/// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111) or all of them
+/// (`h3_game::legal_ways`, v172), its puzzle
 /// map (`h3_game::puzzle`, v125), its hero's book (`h3_game::GameState::book_spells`, v135), its
 /// town's screen (`h3_game::town_screen`, v139), a monster by its hero's Visions
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
@@ -88,6 +90,12 @@ pub fn answer(
                     .map(|route| route_of(&route)),
             }
         }
+        // rule: ADV-MOV-012
+        GameQuery::Ways { hero } => GameAnswer::Ways {
+            hero,
+            ways: h3_game::legal_ways(state, rules, Actor::Player(player), HeroId::new(hero))
+                .map(|found| ways(&found)),
+        },
         // rule: TWN-PUZ-001, TWN-PUZ-002, TWN-VEW-007
         GameQuery::Puzzle => GameAnswer::Puzzle {
             puzzle: h3_game::puzzle(state, rules, player).map(|view| puzzle(&view)),
@@ -416,7 +424,7 @@ pub fn puzzle(view: &h3_game::PuzzleView) -> Puzzle {
     }
 }
 
-/// The scenario information's facts on the wire ([`Scenario`], v172; E24 L8b), the map's header the
+/// The scenario information's facts on the wire ([`Scenario`], v173; E24 L8b), the map's header the
 /// session's to add.
 pub fn scenario(view: &h3_game::ScenarioView) -> Scenario {
     let town = |town: &Option<h3_game::NamedTown>| {

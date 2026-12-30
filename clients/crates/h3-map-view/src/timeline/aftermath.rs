@@ -475,7 +475,9 @@ impl Loop {
                 }
             }
             _ => {
-                beaten.into_iter().for_each(|beaten| self.beaten(t, beaten));
+                beaten
+                    .into_iter()
+                    .for_each(|beaten| self.leaves_drawn(t, beaten));
                 self.lose(t, Then::Beaten(find, defender));
             }
         }
@@ -483,7 +485,7 @@ impl Loop {
 
     /// The other player's hero `hero` (its place among the map's) off the map at `t`, the view drawn and
     /// shown with it first (`view_draw_here`, `view_show_step`: the objects' step), its dissolve next.
-    fn beaten(&mut self, t: u32, hero: usize) {
+    fn leaves_drawn(&mut self, t: u32, hero: usize) {
         self.step_objects(t);
         self.draw(t);
         self.left.push(hero);
@@ -564,10 +566,7 @@ impl Loop {
     /// never go so: the original's turn timer stands from the battle's start to its end, `turn_timer_pause`
     /// 0x4AD4AC to `turn_timer_resume` 0x4AE942; here no clock is read while its switch stands, and the
     /// expiry's box comes after them.)
-    pub(super) fn aftermath_dismissed(&mut self, t: u32, told: &Told) {
-        if !matches!(told, Told::Raised(_)) {
-            return;
-        }
+    pub(super) fn raised_dismissed(&mut self, t: u32) {
         self.raised_closed(t);
         for gain in self.chosen_again.take().unwrap_or_default() {
             self.gain(gain);

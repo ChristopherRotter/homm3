@@ -830,7 +830,7 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
                     },
                 },
             },
-            // The map's own the session's (v172).
+            // The map's own the session's (v173).
             text: None,
         },
         K::QuestCompleted {

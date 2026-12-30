@@ -27,7 +27,7 @@
 //!
 //! *Provisional*: the layout, the bounds, the ids.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 use std::net::IpAddr;
@@ -96,8 +96,15 @@ struct Held {
     name: Option<String>,
     key: String,
     origin: IpAddr,
+    /// When it was made, as its summary says: in milliseconds since 1970.
+    made_ms: u64,
     /// When it was made or last loaded, in milliseconds since 1970.
     used_ms: u64,
+}
+
+/// When the save of `summary` was made.
+fn made_ms(summary: &MapSummary) -> u64 {
+    summary.save.as_ref().map_or(0, |save| save.made_ms.0)
 }
 
 /// What the server keeps, in memory.
@@ -246,6 +253,7 @@ impl Saves {
         }
         for (id, mark, used_ms) in marks {
             let held = Held {
+                made_ms: made_ms(&mark.summary),
                 game: mark.game,
                 player: mark.player,
                 name: mark.name,
@@ -308,6 +316,7 @@ impl Saves {
             name: name.map(str::to_owned),
             key: digest(key),
             origin: of.origin,
+            made_ms: made_ms(summary),
             used_ms: wall_ms(),
         };
         let mark = Mark {
@@ -399,6 +408,16 @@ impl Saves {
             self.held().marks.remove(&id);
             remove(&self.file(&id));
         }
+    }
+
+    /// The games of those of `listed` this server keeps, each a save's game and when it was made: a
+    /// host's word of its list, true only of a save it was told of (E24 M8, the third look).
+    pub(crate) fn listed(&self, listed: &BTreeSet<(u32, u64)>) -> BTreeSet<u32> {
+        let index = self.held();
+        let kept = index.marks.values().map(|held| (held.game, held.made_ms));
+        kept.filter(|save| listed.contains(save))
+            .map(|(game, _)| game)
+            .collect()
     }
 
     /// Whether the save `id` opens with `key`: alike for one that is not there.

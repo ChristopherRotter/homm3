@@ -1185,6 +1185,7 @@ fn menus(
         ),
         session: text("shell.multiplayer.host.session"),
         address: around(&catalogue, "shell.multiplayer.address", "address"),
+        running: around(&catalogue, "shell.multiplayer.running", "name"),
         failures: multiplayer::Failure::ALL
             .iter()
             .map(|&(failure, name)| {

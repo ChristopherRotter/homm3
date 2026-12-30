@@ -150,7 +150,7 @@ survey's §1 has it in full.
     the agent's, to confirm at the checkpoint: the Commanders' artifacts are minor ones and Slava's Ring a
     major one, as WoGify makes them (the table has relics), at 5 000 gold, a third of the Battle Academy's
     price; the four that WoG prices nowhere cost the middle of SoD's class (survey §5.5). Whether the
-    creatures and WoGify's own swaps follow: WOG-Q10.
+    creatures and WoGify's own swaps follow: WOG-Q10 (the creatures do: decision 27).
 
 **At T2c3** (the user, 2026-12-29):
 
@@ -167,6 +167,13 @@ survey's §1 has it in full.
     agent's, to confirm at the checkpoint, with a correction of the plan:* a town has **no dwelling of
     the 8th level**; its upgraded dwelling of level 7 offers the creature that the player's dwellings on
     the map give each week (survey §5.8), so increment 6 builds that and appends no line to a town.
+
+**After T2c5** (the user, 2026-12-29, WOG-Q10's first half):
+
+27. **WoG's creatures are in the regular random draws too**, the random monsters' and the Refugee Camps', by
+    decision 24's principle: ERA's draw leaves them out because WoG did not change it, and WoGify swaps them in. A
+    deliberate difference from the oracle. WoGify's option 139 then decides whether they are in the pool (built at
+    increment 8), in place of its swap. SoD's own list of six creatures never drawn stays.
 
 ## Scope
 
@@ -390,7 +397,8 @@ import and the game's build, the 0x33 import with its ERM dropped and a warning)
 battles where they differ). *Options:* 5, 137 to 143, 165, 195, 196, 242, 252. *Rules:* `ADV-`.
 *Ledger:* ERA's bugs as found. *Exit:* a WoG map imports; WoGification draws at the oracle's draw
 points and counts (ADR draft point 11); each object and bank as ERA's; without `wog` unchanged.
-*Leads (T2c2):* the artifacts are in the draws already (decision 24), so option 143's swap is WOG-Q10's; an SoD
+*Leads (T2c2):* the artifacts are in the draws already (decision 24), so option 143's swap is WOG-Q10's; the
+creatures too (decision 27: option 139 decides whether they are in the pool; 242, the Ghosts', to settle with it); an SoD
 map bans 141 to 143 by default (the editor's bits for SoD's unused three), which must not ban WoG's Magic
 Wand, Gold Tower Arrow and Monster's Power. *(T2c5)* The new pictures of SoD's classes and what each is:
 survey §5.8's table; the footprints of what WoGification places: `wog.toml`; a Lost Bottle's battle at sea.
@@ -426,7 +434,8 @@ generator tables (`Rmg.txt` +310 objects, `Rand_trn.txt` rescored, `ZAObjts.txt`
 objects, banks and dwellings in generated maps (the extenders' generation, §4.3). ERA's generator
 plugins (`RMG_CustomizeObjectProperties`, `XXL`, `Extended Object Limits`) and the HD templates
 stay out. *Exit:* cut at its start. *Lead (T2c2):* the generator's quest artifacts are drawn among the
-treasure ones, the Warlord's Banner now among them (decision 24).
+treasure ones, the Warlord's Banner now among them (decision 24). *Lead (decision 27):* its guards come from
+a table of SoD's 145 creatures (`h3-rmg`'s `GUARD_CREATURES`); by the same principle WoG's belong in it.
 
 **14 — WoG with HotA.** *Needs:* E34's M4, increments 4 to 8. *Owners:* wog with hota and the
 owning lanes. *Builds:* E18's answer to W19 (ADR-0031 point 11: WoG's features absent on HotA's

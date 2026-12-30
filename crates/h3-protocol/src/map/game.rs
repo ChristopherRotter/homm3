@@ -67,6 +67,7 @@ mod command;
 mod event;
 mod manifest;
 mod query;
+mod ways;
 mod world;
 
 pub(crate) use command::place_to_engine;
@@ -1068,7 +1069,7 @@ fn offer(
                 creature: creature.raw(),
                 count_word: *count_word,
             },
-            // The map's own text the session's (v172).
+            // The map's own text the session's (v173).
             EngineOfferKind::Quest { reward: r, price } => OfferKind::Quest {
                 text: None,
                 experience,

@@ -91,6 +91,12 @@ id = "map.link.back"
 [[key]]
 id = "map.chat.unsaid"
 
+# A server's game saved by a player under a name (E24 M8's third look, design-m8 §8.70, the user's
+# wish): a system line of the chat to everyone; the original tells nobody.
+[[key]]
+id = "map.chat.saved"
+args = { name = "text" }
+
 # Why a server's game was not saved (E24 M8, design-m8 §8.63, *provisional*: the save is the
 # server's): its rules keep no saves, a name it does not take, its bounds reached, its disk, the
 # connection lost before the answer. A box over the map, in GENRLTXT 351's place.
