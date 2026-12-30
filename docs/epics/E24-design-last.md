@@ -972,7 +972,8 @@ record its server had filled before it came (`remote::missed`).
 the buttons beside it stay today's. So the host's loop begins from the kingdom, the buttons and the view the map shows
 (`Kept::over`), and ends without showing the turn again: the map under it does. The sounds are one stream for both loops: the
 second begins by stopping what the first left playing, its step and the four surroundings (`Sound::handed`), and the map's does the
-same as it takes them back.
+same as it takes them back. In a server's or a hot seat's game it is the turn's start's replay, battles and fades too, as the button's
+over a view's own turns (design-m8 §8.69; `reach::Hosted::humans`).
 
 **No wait lies between the click and the replay:** measured in play twice (2026-12-29, each input's time beside the loop's), the walks
 begin with the button's release and their first frame shows within 10 ms, then one each 50 ms. The stretch without a frame before it

@@ -46,10 +46,11 @@ pub(crate) fn before<'a>(
 ) -> Result<Option<Kept<'a>>, String> {
     let record = s.others();
     let kept = record.map(|record| Kept::of(assets, record, s.rules()));
-    let kept = kept.transpose()?.flatten();
-    if kept.is_some() {
+    let mut kept = kept.transpose()?.flatten();
+    if let Some(kept) = &mut kept {
         let host = start.host.get_or_insert_default();
         host.screens.replays = Some(start.turns.len());
+        kept.among(host.others || start.seat.is_some());
     }
     Ok(kept)
 }
@@ -84,6 +85,12 @@ impl<'a> Kept<'a> {
             ..reach::Hosted::default()
         });
         Ok(Loop::told_of_the_map(&start.turns).then_some(Self { painter, start }))
+    }
+
+    /// In a game of other humans too, a server's or a hot seat's (`humans`): shown as the replay its
+    /// turns begin with, else as the original's records (`h3_map_view::reach::Hosted::humans`).
+    fn among(&mut self, humans: bool) {
+        self.start.host.get_or_insert_default().humans = humans;
     }
 
     /// Shown again from the host's `now` over the session `s`, at its present settings, over the map
@@ -311,6 +318,14 @@ mod tests {
             assert_eq!(loaded.turn(), Some(red));
             let record = loaded.others(red, loaded.loaded().get(&0)).unwrap();
             let mut kept = Kept::of(assets, record, &rules).unwrap().unwrap();
+            // A hot seat's, as the replay at its turn's start.
+            kept.among(true);
+            assert!(
+                kept.start
+                    .host
+                    .as_ref()
+                    .is_some_and(|h| h.humans && h.again)
+            );
             options::begin(&mut kept.start, Some(crate::dialogs::Settings::default()));
             let drawing = Rules::new(assets.tables, assets.layout, assets.bugs);
             let frames = hosted(&mut kept.show(&drawing, 5_000).unwrap());
