@@ -16,7 +16,7 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
-- 2026-12-29 (the map client's sub-lane 1, E24's last task, second half, `map-client/e24-last-b`, `cross-lane` with the user's consent; protocol **v172**; **changed in
+- 2026-12-29 (the map client's sub-lane 1, E24's last task, second half, `map-client/e24-last-b`, `cross-lane` with the user's consent; protocol **v173**; **changed in
   your paths, for your review; nothing to do**): a hero's step names the end its viewer does not see (`HeroStepped`'s `unseen`); a visit that goes on is told
   (`VisitResumed`); the map's own quest texts come from the session (`session::game::texts`) with `QuestShown` and the completion's question; a computer ally's request
   (`ResourceAsked`) goes to the asked player alone; `GameQuery::Scenario` answers every player alike (`docs/06-security.md`). A restarted server, and one that hosts a loaded

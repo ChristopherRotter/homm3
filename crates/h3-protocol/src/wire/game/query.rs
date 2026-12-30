@@ -37,7 +37,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold,
     Formation, HeldStep, HeroDetails, HeroFacts, ListedName, Pos, QuestLogEntry, SkillLevel,
-    StackFacts, StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+    StackFacts, StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy, Ways,
 };
 use crate::wire::setup::MapSummary;
 use crate::wire::{Query, Target, WireU64};
@@ -78,11 +78,18 @@ pub enum GameQuery {
         /// The destination.
         to: Pos,
     },
+    /// The routes of the player's hero `hero` to every tile at once (`h3_game::legal_ways`;
+    /// ADV-MOV-012, v172): for each tile what [`Self::Route`] answers now, for a client that shows the
+    /// mouse's cursor without asking for each tile it crosses.
+    Ways {
+        /// The hero.
+        hero: u16,
+    },
     /// The player's puzzle map (`h3_game::puzzle`; TWN-PUZ-001, -002, v125): at any time, as
     /// the original's adventure options open it in the player's turn and the projection changes
     /// nothing.
     Puzzle,
-    /// What the scenario information shows in play (`h3_game::scenario`; GAM-SCN-001, v172, E24
+    /// What the scenario information shows in play (`h3_game::scenario`; GAM-SCN-001, v173, E24
     /// L8b): at any time, the same for every player.
     Scenario,
     /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
@@ -217,13 +224,21 @@ pub enum GameAnswer {
         /// (`h3_game::legal_route`).
         route: Option<Route>,
     },
+    /// A hero's routes to every tile (v172).
+    Ways {
+        /// The hero asked about.
+        hero: u16,
+        /// Its routes; none as [`Self::Route`]'s when the player's turn is not running, it has an
+        /// open decision, or the hero is not its own on the map (`h3_game::legal_ways`).
+        ways: Option<Ways>,
+    },
     /// The puzzle map (v125).
     Puzzle {
         /// The player's puzzle; none for a player the game does not have or rules without a
         /// town record (`h3_game::puzzle`).
         puzzle: Option<Puzzle>,
     },
-    /// The scenario information's facts (v172).
+    /// The scenario information's facts (v173).
     Scenario {
         /// The facts; none for a player the game does not have.
         scenario: Option<Box<Scenario>>,
@@ -608,7 +623,7 @@ pub struct PuzzlePictures {
 }
 
 /// What the scenario information shows in play beside what every view tells (the players' colours,
-/// teams, kinds, handicaps and bonuses, the conditions): v172, E24 L8b (`h3_game::scenario`,
+/// teams, kinds, handicaps and bonuses, the conditions): v173, E24 L8b (`h3_game::scenario`,
 /// GAM-SCN-001). The original shows it every player, so this answer alone tells one of the others'
 /// factions and first heroes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -634,7 +649,7 @@ pub struct Scenario {
     pub monster: Option<NamedMonster>,
 }
 
-/// A player as the game was begun (`h3_game::BegunView`; v172).
+/// A player as the game was begun (`h3_game::BegunView`; v173).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BegunPlayer {
@@ -644,7 +659,7 @@ pub struct BegunPlayer {
     pub hero: Option<FirstHero>,
 }
 
-/// A player's first hero (v172).
+/// A player's first hero (v173).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FirstHero {
@@ -654,7 +669,7 @@ pub struct FirstHero {
     pub hero_type: u16,
 }
 
-/// A town a condition's text names (`h3_game::NamedTown`; v172).
+/// A town a condition's text names (`h3_game::NamedTown`; v173).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NamedTown {
@@ -670,7 +685,7 @@ pub struct NamedTown {
     pub fortified: bool,
 }
 
-/// A monster a condition's text names (`h3_game::NamedMonster`; v172): never its tile.
+/// A monster a condition's text names (`h3_game::NamedMonster`; v173): never its tile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NamedMonster {

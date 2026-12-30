@@ -1,5 +1,5 @@
-//! A hero's way past today's reach in play (E24 M8, MCL-Q88 (a), design-m8 §8.62): the engine's
-//! `GameQuery::Route` asked of a hot seat's session, which answers at once, and of a server's
+//! A hero's ways past today's reach in play (E24 M8, MCL-Q88 (a), design-m8 §8.62, §8.70): the engine's
+//! `GameQuery::Ways` asked of a hot seat's session, which answers at once, and of a server's
 //! without waiting; the day's part walked, the rest there the next day; the destinations kept from
 //! view to view, each human's own.
 
@@ -10,9 +10,9 @@ use h3_contracts::PlayerId;
 use h3_map::model::Pos;
 use h3_map_view::art::told::ToldArt;
 use h3_map_view::engine;
-use h3_map_view::reach::{Stand, WalkAsked, Way};
+use h3_map_view::reach::{Field, Stand, WalkAsked};
 use h3_map_view::timeline::Halt;
-use h3_protocol::wire::game::{GameCommand, Pos as WirePos, Route};
+use h3_protocol::wire::game::{GameCommand, Pos as WirePos, Ways};
 
 use super::{MapFile, TWO, online_view, red_view};
 use crate::host::Host as _;
@@ -37,6 +37,20 @@ fn told<T>(
     panic!("no answer");
 }
 
+/// A way of a hero: its steps' tiles, each with its day.
+type Route = Vec<(WirePos, u32)>;
+
+/// The way of `ways` to `to`.
+fn route(ways: &Ways, to: WirePos) -> Option<Route> {
+    let tree = ways.tree().unwrap();
+    let end = tree.iter().position(|step| step.end && step.at == to)?;
+    let before = |&k: &usize| tree[k].before.map(|k| k as usize);
+    let back = std::iter::successors(Some(end), before);
+    let mut way: Route = back.map(|k| (tree[k].at, tree[k].day)).collect();
+    way.reverse();
+    Some(way)
+}
+
 /// `s`'s hero `hero` walked away from `from`, each time as far as it sees, until the way back takes
 /// a day more; that way.
 fn a_day_away(s: &mut dyn Session, hero: u16, from: WirePos) -> Route {
@@ -48,8 +62,9 @@ fn a_day_away(s: &mut dyn Session, hero: u16, from: WirePos) -> Route {
             .unwrap();
         assert_eq!(s.walk(ms, hero, moves.path(to).unwrap()), Ok(None));
         assert!(s.tick(ms).unwrap());
-        let way = told(s, |s| s.route(hero, from)).0;
-        if let Some(way) = way.filter(|w| w.days.last().is_some_and(|&d| d > 0)) {
+        let ways = told(s, |s| s.ways(hero)).0.unwrap();
+        let way = route(&ways, from).filter(|w| w.last().is_some_and(|&(_, d)| d > 0));
+        if let Some(way) = way {
             return way;
         }
     }
@@ -58,11 +73,8 @@ fn a_day_away(s: &mut dyn Session, hero: u16, from: WirePos) -> Route {
 
 /// The steps of `way` a day `day` pays.
 fn part(way: &Route, day: u32) -> Vec<WirePos> {
-    let tiles = way.tiles().unwrap();
-    let days = way.days.iter();
-    (tiles.into_iter().zip(days))
-        .filter_map(|(tile, &d)| (d == day).then_some(tile))
-        .collect()
+    let of = |&(tile, d): &(WirePos, u32)| (d == day).then_some(tile);
+    way.iter().filter_map(of).collect()
 }
 
 /// Today's part of `way` walked by `s`'s hero `hero` with the step after it (MCL-Q189 (a)): the
@@ -123,9 +135,17 @@ fn a_hot_seat_s_way_past_today_is_walked_a_day_at_a_time() {
     let mut kept = Kept::default();
     let mut viewed = red_view(&mut hot, (&game.map, &rules), &mut kept);
     let way = a_day_away(&mut viewed, ours, from);
-    assert_eq!(*way.days.last().unwrap(), 1);
+    assert_eq!(way.last().unwrap().1, 1);
     // Green today, the rest red, a cross at its end.
-    let shown = Way::of(&way, &[0; 64]).unwrap();
+    let ways = viewed.ways(ours).unwrap().unwrap().unwrap();
+    let field = Field::of(&ways, &[0; 64]).unwrap();
+    let byte = |v: u16| u8::try_from(v).unwrap();
+    let back = Pos {
+        x: byte(from.x),
+        y: byte(from.y),
+        z: from.level,
+    };
+    let shown = field.way(back).unwrap().unwrap();
     let red_from = part(&way, 0).len();
     assert!(red_from > 0 && shown.days == 1);
     let arrows: Vec<bool> = shown.arrows.iter().map(|a| a.arrow > 25).collect();
@@ -136,8 +156,8 @@ fn a_hot_seat_s_way_past_today_is_walked_a_day_at_a_time() {
         y: 0,
         level: 0,
     };
-    assert_eq!(viewed.route(ours, fog), Ok(Some(None)));
-    assert_eq!(viewed.route(99, from), Ok(Some(None)));
+    assert_eq!(route(&ways, fog), None);
+    assert_eq!(viewed.ways(99), Ok(Some(None)));
     // Today's part with the step after it, which the points left do not pay, then the destination
     // kept over Blue's turn: the rest tomorrow.
     tried(&mut viewed, ours, &way);
@@ -163,9 +183,10 @@ fn a_hot_seat_s_way_past_today_is_walked_a_day_at_a_time() {
     hot.end_turn().unwrap();
     let mut viewed = red_view(&mut hot, (&game.map, &rules), &mut kept);
     assert_eq!(viewed.goals(), [(hero_type, to)]);
-    let rest = viewed.route(ours, from).unwrap().unwrap().unwrap();
-    assert_eq!(rest.tiles().unwrap(), part(&way, 1));
-    assert!(rest.days.iter().all(|&d| d == 0));
+    let ways = viewed.ways(ours).unwrap().unwrap().unwrap();
+    let rest = route(&ways, from).unwrap();
+    assert_eq!(part(&rest, 0), part(&way, 1));
+    assert!(part(&rest, 1).is_empty());
 }
 
 #[test]
@@ -178,9 +199,9 @@ fn a_server_s_way_is_not_waited_for() {
     let map = Path::new("game 1");
     let mut viewed = online_view(&mut online, (map, &rules), (red, 0), &mut kept);
     let way = a_day_away(&mut viewed, ours, from);
-    assert_eq!(viewed.route(ours, from), Ok(None));
-    let (again, _) = told(&mut viewed, |s| s.route(ours, from));
-    assert_eq!(again.unwrap(), way);
+    assert_eq!(viewed.ways(ours), Ok(None));
+    let (again, _) = told(&mut viewed, |s| s.ways(ours));
+    assert_eq!(route(&again.unwrap(), from), Some(way.clone()));
     // Red's hero walks on water, Blue's does not.
     assert!(engine::cut(&viewed.view().unwrap(), ours, &rules));
     tried(&mut viewed, ours, &way);

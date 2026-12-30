@@ -31,6 +31,7 @@ pub(crate) mod fold;
 mod lobby;
 mod manifest;
 mod query;
+mod ways;
 mod world;
 
 pub use clock::{BegunScreen, Duel, GameClock, OfferClock, Timer};
@@ -56,6 +57,7 @@ pub use query::{
     Route, Rumour, Scenario, SpellTargets, TileGlance, TownOffer, TownScreen, TradeHeld,
     UpgradeOffer,
 };
+pub use ways::{Ways, WaysStep, WaysWriter};
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,
     WorldSpell, WorldView,
@@ -436,7 +438,7 @@ pub enum Known {
     /// That the player's team visited it, nothing more (a Fountain of Fortune, a Magic Spring;
     /// E08 T115b).
     Visited,
-    /// A Seer's Hut's seer, by its place among the names (ADV-QST-014; v172): the viewer's own
+    /// A Seer's Hut's seer, by its place among the names (ADV-QST-014; v173): the viewer's own
     /// visit told it.
     Seer {
         /// Its place among the names.
@@ -886,7 +888,7 @@ pub enum DefeatReason {
     DaysOut,
 }
 
-/// What of a visit goes on (`h3_game::VisitRest`, GAM-DEC-007; v172, E24 L4).
+/// What of a visit goes on (`h3_game::VisitRest`, GAM-DEC-007; v173, E24 L4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VisitRest {
     /// The entered object's visit after its guard's, or an altar's return.
@@ -1525,7 +1527,7 @@ pub enum OfferKind {
     },
     /// A quest's question (ADV-QST-004; E12 T15a, v134): its visiting hero meets its mission;
     /// accepted, the quest is completed, its take paid and a Seer's Hut's reward given. The quest's
-    /// default texts are the client's; the map's own is told (v172).
+    /// default texts are the client's; the map's own is told (v173).
     Quest {
         /// The map's own completion text; none for the default one, which the client has.
         text: Option<String>,

@@ -6,7 +6,8 @@
 //!   game's name, its host's name and its players, in the text drawer's box, white, the selected
 //!   one in the look's colour. Drawn by the client over the dialog's items, as the original draws
 //!   them on the screen. A brace of a name (the server takes them) is left out: the text drawer's
-//!   colour switch.
+//!   colour switch. A game begun that this machine holds a seat of (MCL-Q196 (b), the client's own)
+//!   says so after its name, cut to leave the words room (E24 M8, the third look, §8.70).
 //! - **The selection**: the original's is the row's index, 0 from the dialog's opening, kept over
 //!   each refresh, so another game under it is selected when the list's order changes. Ours is
 //!   the game's id (MCL-Q116 (a), *provisional*): the first row's when a list comes with none
@@ -20,8 +21,11 @@
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
+use h3_assets::fnt::Font;
 use h3_render::Bugs;
+use h3_render::text::widest_line;
 use h3_ui::scrollbar::{self, Scrollbar};
+use h3_ui::text::encode_1252;
 use h3_ui::ui::{Def, Draw, Label};
 use serde::Deserialize;
 
@@ -53,6 +57,24 @@ pub struct Row {
     /// Whether it takes this player: neither full nor begun, or begun with a seat this machine keeps
     /// (MCL-Q196).
     pub open: bool,
+    /// Whether it runs and Join takes the seat of it again that this machine keeps.
+    pub running: bool,
+}
+
+/// What a running game's row is drawn with: the words around its name and the names' font.
+pub(super) type Running<'t> = (&'t [String; 2], &'t Font);
+
+/// The name of a running game with its words around it, the name cut to what `width` leaves it (a
+/// longer line breaks, and the row shows its first one alone).
+fn running(name: &str, ([before, after], font): Running<'_>, width: i32) -> String {
+    let mut name = String::from(name);
+    loop {
+        let text = [before.as_str(), name.as_str(), after.as_str()].concat();
+        let wide = widest_line(font, &encode_1252(&text).0) > i64::from(width);
+        if !wide || name.pop().is_none() {
+            return text;
+        }
+    }
 }
 
 /// The list as it is drawn: how many rows show and how far apart, the first row's cells, the
@@ -197,8 +219,9 @@ impl Sessions {
         let _ = self.bar.release();
     }
 
-    /// The list's draws with the dialog's corner at `place`: the bar, then the rows.
-    pub(super) fn draws(&self, place: [i32; 2]) -> Vec<Draw> {
+    /// The list's draws with the dialog's corner at `place`: the bar, then the rows, a running
+    /// game's with `words`.
+    pub(super) fn draws(&self, place: [i32; 2], words: Running<'_>) -> Vec<Draw> {
         let mut draws = self.bar.draws(place);
         let look = &self.look;
         for k in 0..look.rows {
@@ -214,11 +237,15 @@ impl Sessions {
                 mirrored: false,
                 player: None,
             });
-            let players = row.players.to_string();
+            let bare = |text: &str| text.replace(['{', '}'], "");
+            let mut name = bare(&row.name);
+            if row.running {
+                name = running(&name, words, look.name.size[0]);
+            }
             for (cell, text) in [
-                (&look.name, row.name.as_str()),
-                (&look.host, row.host.as_str()),
-                (&look.players, players.as_str()),
+                (&look.name, name),
+                (&look.host, bare(&row.host)),
+                (&look.players, row.players.to_string()),
             ] {
                 let colour = if selected { look.selected } else { cell.colour };
                 draws.push(Draw::Label {
@@ -228,7 +255,7 @@ impl Sessions {
                     },
                     x: place[0] + cell.at[0],
                     y: y + cell.at[1],
-                    text: text.replace(['{', '}'], ""),
+                    text,
                     disabled: false,
                 });
             }

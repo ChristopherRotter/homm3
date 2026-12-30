@@ -23,13 +23,13 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 - **The game plays `ZCrTrait.txt`, not `crtraits.txt`** (both builds, every map: survey §3.1); objects come from `ZObjcts.txt` (the generator `ZAObjts.txt`, the editor `ZEObjts.txt`).
 - WoG's tables parse with `h3_formats::text`'s rules; compare them with SoD's ignoring whitespace-only fields (WoG adds an empty field to every row of `artevent.txt` and `genrltxt.txt`). `artraits.txt`: the Bow of Seeking's description spills into three one-field records (survey §1.5).
 
-- **A creature's town, level and flags are in the executable**, not in `ZCrTrait.txt` (survey §5.4), and ERA's fixes plugin changes eight records' flags at its start: read both. The table's Attributes column is wrong for 18 of WoG's 25 creatures. **No creature is of level 8**; "8th level" is a town's dwelling.
+- **A creature's town, level and flags are in the executable**, not in `ZCrTrait.txt` (survey §5.4), and ERA's fixes plugin changes eight records' flags at its start: read both. The table's Attributes column is wrong for 18 of WoG's 25 creatures. **No creature is of level 8**; "8th level" is a dwelling on the map (survey §5.8).
 - A listing of patches or references is cut by `head` without a word: count the lines first (T2b nearly missed two writes of a creature's level).
 
 ## The pack (`packs/wog/`)
 
-- Every file is generated: `cargo run -p h3-harvest -- --install original-data/install --wog original-data/wog/era-2.304 --out packs` (all four LODs of `install/Data/` and `Heroes3.exe` staged; it writes SoD's packs too: `git status` must show only `packs/wog/`). `adventure.toml` starts with the hand-written `crates/h3-harvest/src/wog/adventure.toml`; every new creature goes into its `not_random_monsters` (a test holds the two together; WOG-Q10).
-- **The engine draws from whole lists:** a creature of a faction and level, an artifact of a class added to the pack is at once in every such draw. For the artifacts that is wanted (decision 24, a difference from ERA): an artifact needs a class that fits and a cost, or the merchants stock what nobody can buy.
+- Every file is generated: `cargo run -p h3-harvest -- --install original-data/install --wog original-data/wog/era-2.304 --out packs` (all four LODs of `install/Data/` and `Heroes3.exe` staged; it writes SoD's packs too: `git status` must show only `packs/wog/`). No file has a hand-written part.
+- **The engine draws from whole lists:** a creature of a faction and level, an artifact of a class added to the pack is at once in every such draw. That is wanted (decisions 24 and 27, a difference from ERA): an artifact needs a class that fits and a cost, or the merchants stock what nobody can buy; a creature its counts for the map, a growth and a price.
 - A new file in `packs/wog/` stays out of the server's download by `LEFT_OUT` in `packaging/archive_files.py`; the entry goes when WoG is played.
 
 - **A creature's own number is not its row in the raw table:** `ZCrTrait.txt` has blank rows between its groups; go through `creature_rows_of`.

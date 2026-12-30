@@ -445,7 +445,7 @@ pub fn scene_in(
         shapes,
         index,
         standing: standing(live, at.z),
-        lifted: lifted(live),
+        lifted: lifted(live, at.z),
         arrows: arrows(live, at.z),
         at,
         bugs,
@@ -599,7 +599,7 @@ pub fn scene_in(
         }
     }
     let cycles = cycles(tables, live.moment);
-    let [ox, oy] = live.walking.offset;
+    let [ox, oy] = slid(live);
     let [x, y] = layout
         .view
         .place(at.x.saturating_neg(), at.y.saturating_neg());
@@ -677,10 +677,22 @@ fn standing(live: &Live, z: u8) -> BTreeMap<(i32, i32), Standing<'_>> {
     out
 }
 
-/// The lifted hero with its group and frame, if one is lifted (`check_live` found it).
-fn lifted(live: &Live) -> Option<(&LiveHero, Lifted)> {
+/// How far the whole view is moved: a walk's offset, none by a walk aside.
+fn slid(live: &Live) -> [i32; 2] {
+    if live.walking.aside {
+        [0, 0]
+    } else {
+        live.walking.offset
+    }
+}
+
+/// The lifted hero with its group and frame, if one is lifted (`check_live` found it) and shows on
+/// level `z`: aside only on its own.
+fn lifted(live: &Live, z: u8) -> Option<(&LiveHero, Lifted)> {
     let lifted = live.walking.lifted?;
-    live.heroes.get(lifted.hero).map(|h| (h, lifted))
+    let hero = live.heroes.get(lifted.hero);
+    hero.filter(|h| !live.walking.aside || h.at.z == z)
+        .map(|h| (h, lifted))
 }
 
 /// The live part fits the map (E24 M1 T6b, the reviewer's R1-3): one entry per object, the
@@ -825,7 +837,7 @@ impl<'a> View<'a> {
     /// and +0xF8 to every tile's place; design §3.5).
     fn tiles(&self, mut visit: impl FnMut(i32, i32, [i32; 2])) {
         let view = &self.layout.view;
-        let [dx, dy] = self.live.walking.offset;
+        let [dx, dy] = slid(self.live);
         for j in view.rows[0]..=view.rows[1] {
             for i in view.columns[0]..=view.columns[1] {
                 let (x, y) = (self.at.x.saturating_add(i), self.at.y.saturating_add(j));
@@ -875,7 +887,7 @@ impl<'a> View<'a> {
     /// cut of the lifted hero).
     fn map_shown(&self) -> [i32; 4] {
         let view = &self.layout.view;
-        let [ox, oy] = self.live.walking.offset;
+        let [ox, oy] = slid(self.live);
         let side = self.side();
         let [left, top] = view.place(-self.at.x, -self.at.y);
         let [right, bottom] = view.place(side - self.at.x, side - self.at.y);
@@ -1034,11 +1046,37 @@ impl<'a> View<'a> {
 
     /// The view's tile the lifted hero's 96 × 64 picture has its top-left corner on (the view's
     /// middle less one column and one row: (8, 7)), and that corner's place, which the walk's
-    /// offset does not move (0x47F860, 0x47FC80: 256, 232).
+    /// offset does not move (0x47F860, 0x47FC80: 256, 232). Aside (E24 M8, design-m8 §8.69) the tile
+    /// left and above the hero's own, its place less the offset: the same picture over the same tiles.
     fn lifted_corner(&self) -> ([i32; 2], [i32; 2]) {
+        if let Some((hero, _)) = self.lifted.filter(|_| self.live.walking.aside) {
+            let corner = [
+                i32::from(hero.at.x) - self.at.x - 1,
+                i32::from(hero.at.y) - self.at.y - 1,
+            ];
+            let [x, y] = self.layout.view.place(corner[0], corner[1]);
+            let [ox, oy] = self.live.walking.offset;
+            return (corner, [x - ox, y - oy]);
+        }
         let [mx, my] = self.layout.scroll.middle;
         let corner = [mx - 1, my - 1];
         (corner, self.layout.view.place(corner[0], corner[1]))
+    }
+
+    /// What of the lifted hero's picture may show: the map's rectangle and, aside, the view's (at the
+    /// middle the picture lies inside it).
+    fn lifted_bounds(&self) -> [i32; 4] {
+        let map = self.map_shown();
+        if !self.live.walking.aside {
+            return map;
+        }
+        let [left, top, right, bottom] = self.layout.view.clip;
+        [
+            map[0].max(left),
+            map[1].max(top),
+            map[2].min(right),
+            map[3].min(bottom),
+        ]
     }
 
     /// The cell (column 0 to 2, row 0 or 1) of the lifted hero's picture over the map's tile
@@ -1081,8 +1119,8 @@ impl<'a> View<'a> {
         let (left, top) = (cx + tile * a, cy + tile * b);
         let square = [left, top, left + tile, top + tile];
         let clip = match self.bugs {
-            Bugs::Fixed => meet(square, self.map_shown()),
-            Bugs::Original => Some(square),
+            Bugs::Original if !self.live.walking.aside => Some(square),
+            _ => meet(square, self.lifted_bounds()),
         };
         let Some(clip) = clip else {
             return;
@@ -1123,6 +1161,7 @@ impl<'a> View<'a> {
         let picture = [cx, cy, cx + LIFTED[0] * tile, cy + LIFTED[1] * tile];
         let map = self.map_shown();
         let bounds = match self.bugs {
+            _ if self.live.walking.aside => self.lifted_bounds(),
             Bugs::Fixed => map,
             Bugs::Original => {
                 let [ox, oy] = self.live.walking.offset;

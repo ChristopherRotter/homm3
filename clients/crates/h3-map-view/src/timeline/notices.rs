@@ -11,7 +11,7 @@ use alloc::sync::Arc;
 
 use h3_ui::message::MessageBox;
 
-use super::{Loop, NextTurn, Told};
+use super::{Loop, Mark, NextTurn, Told};
 use crate::finds::Gain;
 use crate::reach::Hosted;
 
@@ -105,9 +105,12 @@ impl Loop {
             && self.due_levels.is_empty();
         // (What a server's host grafted on later does not hold it before it came: a loop started
         // afresh knows it from its start.)
+        // (Nor what it told after a word or a box of its own: E24 M8, design-m8 §8.69.)
         let turn = self.ai.as_ref().is_none_or(|ai| {
             let done = ai.steps.is_empty() && ai.ends.is_empty() && ai.defends.is_empty();
-            self.ai_step.is_none() && (done || ai.held(t))
+            let before = |&(g, mark): &(u32, Mark)| ai.at() >= mark && self.host_first(t, g);
+            let rests = done || ai.held(t) || ai.grafts.front().is_some_and(before);
+            self.ai_step.is_none() && self.fading.is_none() && !self.waits_in_stride() && rests
         });
         let hands = self.held.is_none()
             && self.dragging.is_none()
@@ -130,7 +133,7 @@ impl Loop {
     }
 
     /// Whether the map stands idle at `t` with everything the host told shown: its turns' starts
-    /// and walks, the missed ones it asked for ([`Loop::show_walks`]), its boxes, its finds (the
+    /// and walks, its words to show them ([`Loop::show_walks`]), its boxes, its finds (the
     /// window's: the view may end).
     #[must_use]
     pub fn settled(&self, t: u32) -> bool {

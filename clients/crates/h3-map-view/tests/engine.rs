@@ -2639,7 +2639,7 @@ fn a_visit_s_creatures_by_the_original_s_numbers() {
     assert_eq!((gain.emptied, gain.slotted), (0, false));
 }
 
-/// The step `event` with its end `unseen` where the viewer does not see the hero (protocol v172).
+/// The step `event` with its end `unseen` where the viewer does not see the hero (protocol v173).
 fn half_seen(
     mut event: h3_protocol::wire::game::GameEvent,
     end: StepEnd,

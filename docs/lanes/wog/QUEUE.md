@@ -13,7 +13,7 @@ experience), T2c5 (2026-12-29: the map's dwellings, banks and objects).
 
 The map import's table (increment 8, format 0x33): HotA's pack has it as `packs/hota/numbers.toml`, written by `h3_harvest::hota::numbers` from the packs' `# original id` (E34 T2b); make WoG's `numbers.toml` the same way, `wog::pack::numbers` then folding into that module (with the hota lane).
 
-After them increment 2's checkpoint with the user: decisions 23 to 26, WOG-Q10, the switch for ERA's
+After them increment 2's checkpoint with the user: decisions 23 to 26, WOG-Q10 (WoGify's option 143), the switch for ERA's
 regeneration (survey §5.2), the ADR draft's acceptance (decision 21).
 
 ## Inbox

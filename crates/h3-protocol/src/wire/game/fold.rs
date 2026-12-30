@@ -661,7 +661,7 @@ impl GameObservation {
                 points: _,
                 unseen,
             } => {
-                // Out of the viewer's sight: held no longer, its tile told all the same (v172).
+                // Out of the viewer's sight: held no longer, its tile told all the same (v173).
                 self.hero_at(hero, to.filter(|_| unseen != Some(StepEnd::To)));
                 let facing = from.zip(to).and_then(|(from, to)| step_facing(from, to));
                 if let Some((seen, facing)) = self.adventure.hero_mut(hero).zip(facing) {

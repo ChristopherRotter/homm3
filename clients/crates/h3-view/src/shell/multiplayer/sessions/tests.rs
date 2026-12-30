@@ -3,6 +3,7 @@ use alloc::format;
 use alloc::vec;
 
 use crate::shell::look::parse_layout;
+use crate::shell::menu::tests::font;
 
 const LAYOUT: &str = include_str!("../../../../../../layouts/shell.toml");
 /// The dialog's corner.
@@ -15,6 +16,7 @@ fn row(game: u32, open: bool) -> Row {
         host: format!("Host {game}"),
         players: 3,
         open,
+        running: false,
     }
 }
 
@@ -37,9 +39,15 @@ fn game(s: &Sessions) -> Option<u32> {
     s.selected().map(|r| r.game)
 }
 
+/// The list's draws, the words of a running game's row two letters', the font's letters 10 wide.
+fn draws(s: &Sessions) -> Vec<Draw> {
+    let words = [String::from("<"), String::from(" on>")];
+    s.draws(PLACE, (&words, &font(10, 10)))
+}
+
 /// The texts drawn, each with its colour and place.
 fn texts(s: &Sessions) -> Vec<(String, u32, [i32; 2])> {
-    s.draws(PLACE)
+    draws(s)
         .into_iter()
         .filter_map(|d| match d {
             Draw::Label {
@@ -52,7 +60,7 @@ fn texts(s: &Sessions) -> Vec<(String, u32, [i32; 2])> {
 
 /// The rows' marks: their frames and places.
 fn marks(s: &Sessions) -> Vec<(u32, [i32; 2])> {
-    s.draws(PLACE)
+    draws(s)
         .into_iter()
         .filter_map(|d| match d {
             Draw::Button {
@@ -68,7 +76,7 @@ fn an_empty_list_draws_its_bar_alone() {
     let s = sessions([]);
     assert!(s.rows().is_empty() && s.selected().is_none());
     assert_eq!((marks(&s).len(), texts(&s).len()), (0, 0));
-    assert_eq!(s.draws(PLACE), s.bar.draws(PLACE));
+    assert_eq!(draws(&s), s.bar.draws(PLACE));
     assert_eq!(s.bar.ticks(), 1);
 }
 
@@ -94,6 +102,27 @@ fn a_row_is_its_mark_its_names_and_its_players() {
             (String::from("3"), 1, [477, 192]),
         ]
     );
+}
+
+#[test]
+fn a_running_game_s_row_says_so_within_its_column() {
+    // Twelve letters of the test's font fit the names' 128: five of them the words'.
+    let runs = |game, name: &str| Row {
+        name: String::from(name),
+        running: true,
+        ..row(game, true)
+    };
+    let mut s = sessions([]);
+    s.set_rows(vec![
+        runs(4, "{Duel}"),
+        runs(5, "A long evening"),
+        row(6, true),
+    ]);
+    let names: Vec<String> = texts(&s).into_iter().step_by(3).map(|(t, ..)| t).collect();
+    assert_eq!(names, ["<Duel on>", "<A long  on>", "Game 6"]);
+    // No room at all: the words alone, the loop's end.
+    let words = [String::from("<"), String::from(" on>")];
+    assert_eq!(running("Duel", (&words, &font(10, 10)), 20), "< on>");
 }
 
 #[test]

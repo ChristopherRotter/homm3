@@ -17,7 +17,7 @@ agent at a time. Tasks: `QUEUE.md` here. Traps: `../TRAPS.md`, by area. Budget: 
   none), then `cargo xtask verify --scope map-client --summary`. The harness's runbook: `clients/capture/README.md`.
 - **Branches:** `map-client/e24-last-l<n>`, joined on `map-client/e24-last` and `-b`. An engine, wire or server change is `cross-lane`, consented for the
   whole list; one protocol version a pull request, taken at the join.
-- **Next free ids:** by increment, the table "The run's ids" of `E24-log-last.md`. Protocol **v172** (v171 the first pull request's), game state hash v52,
+- **Next free ids:** by increment, the table "The run's ids" of `E24-log-last.md`. Protocol **v173** (v171 the first pull request's), game state hash v52,
   map import v45, replay format 47, the computer's policy v46, its memory v27.
 - **What M6 leaves that binds here** (`E24-archive.md`, "M6"; the design `E24-design-m6.md`, by section):
   - *Faithful to the original* (`docs/08-work-process.md`): a known difference is built, a stub or the user's answer, never a remark in a
