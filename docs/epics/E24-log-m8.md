@@ -2710,5 +2710,8 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   so that the two merge; what differs is GENRLTXT 456's box first, the user's answer.
 - **Closed:** the epic's M8 section and review list to the archive, the queue's entries to theirs, M8's stubs to "The last task", L13.
 - **Not run:** the kit `m8-net` (two originals, 31 shots): the user agreed to do without it.
-- **Checks:** CHECKS
+- **Checks:** both workflows by hand on the code's head cacf64abc (clients 52639511659: clippy, every test, the coverage gate, Windows' net
+  tests; ci 52639530792: gates, coverage, replays, bench), green; `h3shell.py drawn` of `mp-*` and `net-*`: 149 of 149 drawn shots exact, none
+  moved; `begin.online.window.sh` whole (two windows from the main menu to day 2 and back on their seats, both records the server's; the
+  stage 2 still looked at); `check-docs`, `-arch`, `-stubs`, `-exe-map`, `-rules`, `-lane --cross-lane`.
 - **Sounds:** none new.
