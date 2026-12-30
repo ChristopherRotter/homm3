@@ -1817,9 +1817,11 @@ fn clock_key(command: Command) -> bool {
 /// The view's turn's timer started at `at` (the map's ms, as far as the loop ran) told to the
 /// host at the map's `ms`, once a start (`told`: the start told last; E24 M5 T5 part five, since
 /// E24 M5 T8, F4, R4-1, each start's: a turn added in place starts its own after its cover): how
-/// long ago it started, ms, when it is to be told now.
+/// long ago it started, ms, when it is to be told now. An earlier one than the last told is one of a turn
+/// before, met again by a loop that runs again from 0 (E24's soak: told again it began the next turn's
+/// clock at once, and in a turn over already put that turn's expiry at 0, which play ended on).
 fn timer_told(told: &mut Option<u32>, at: Option<u32>, ms: u32) -> Option<u32> {
-    let at = at.filter(|&at| at <= ms && *told != Some(at))?;
+    let at = at.filter(|&at| at <= ms && told.is_none_or(|told| at > told))?;
     *told = Some(at);
     Some(ms - at)
 }
@@ -8839,6 +8841,9 @@ mod tests {
         assert_eq!(timer_told(&mut told, Some(200), 300), None);
         assert_eq!(timer_told(&mut told, None, 400), None);
         assert_eq!(timer_told(&mut told, Some(5_000), 5_000), Some(0));
+        // Nor for a turn's before it, which a loop run again from 0 meets again (E24's soak).
+        assert_eq!(timer_told(&mut told, Some(200), 5_100), None);
+        assert_eq!(timer_told(&mut told, Some(5_000), 5_200), None);
         assert_eq!(told, Some(5_000));
     }
 

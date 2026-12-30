@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 
 use h3_sdl::{Event, Key, Script, Waited, Window};
 
-use super::{MapFile, deep};
+use super::{CASTLE, MapFile, deep};
 use crate::hot_seat::{HotSeat, UNLIMITED};
 use crate::play::{End, Folders, begin, played};
 use crate::window;
@@ -34,29 +34,44 @@ impl Script for Hands {
 /// Play on a small map with `keys` pressed at their milliseconds, the window closed at 6 s: the
 /// report and how it ended; none without the installation.
 fn ended(keys: &[(u64, Key)]) -> Option<(Vec<String>, End)> {
-    timed(keys, UNLIMITED, 6_000)
+    timed(pressed(keys), UNLIMITED, 6_000, "")
 }
 
-/// [`ended`] with turns of `duration` (`h3_game::turn_duration_minutes`' index), the window closed at
-/// `until`.
-fn timed(keys: &[(u64, Key)], duration: u8, until: u64) -> Option<(Vec<String>, End)> {
+/// `keys` pressed at their milliseconds, each for a moment.
+fn pressed(keys: &[(u64, Key)]) -> Vec<(u64, Event)> {
+    let press = |&(ms, key): &(u64, Key)| [(ms, Event::Key(key)), (ms + 60, Event::KeyUp(key))];
+    keys.iter().flat_map(press).collect()
+}
+
+/// [`ended`] with the player's `inputs` and turns of `duration` (`h3_game::turn_duration_minutes`'
+/// index), the window closed at `until`, the map given `more` (a town: none of the boxes of a player
+/// without one).
+fn timed(
+    mut inputs: Vec<(u64, Event)>,
+    duration: u8,
+    until: u64,
+    more: &str,
+) -> Option<(Vec<String>, End)> {
     let install = crate::files::default_install();
     if !install.join("Data").exists() {
         return None;
     }
-    let file = MapFile::new(
-        "parting",
-        "size = 36\nterrain = \"grass\"\n\
-         heroes = [{ at = [5, 5], class = 2 }, { at = [30, 30], owner = 1 }]\n\
-         view = [0, 0, 0]\n",
+    let file = MapFile::with(
+        // (The tests run beside one another.)
+        &format!("parting-{}-{until}", inputs.len()),
+        &format!(
+            "size = 36\nterrain = \"grass\"\n\
+             heroes = [{{ at = [5, 5], class = 2 }}, {{ at = [30, 30], owner = 1 }}]\n\
+             view = [0, 0, 0]\n{more}"
+        ),
+        &[CASTLE],
     );
     let rules = h3_battle_client::maps::rules().unwrap();
     let game = begin(&file.0, Some(&[0]), (0, duration), &rules).unwrap();
     let mut hot = HotSeat::start(&game, &rules).unwrap();
     let options = window::Options::for_play(&file.0, &Folders::new(install), None, true);
-    let press = |&(ms, key): &(u64, Key)| [(ms, Event::Key(key)), (ms + 60, Event::KeyUp(key))];
-    let events = keys.iter().flat_map(press).chain([(until, Event::Quit)]);
-    let hands = Box::new(Hands(events.collect()));
+    inputs.push((until, Event::Quit));
+    let hands = Box::new(Hands(inputs.into()));
     let mut win = Window::headless(800, 600, 0, hands);
     let host = (&mut win, &mut None, None);
     let (lines, _, end) = played(&game, &rules, &mut hot, host, &options).unwrap();
@@ -81,11 +96,13 @@ fn outlasts() {
     let keys = [
         (58_000, Key::Escape),
         (62_000, Key::Return),
+        // (Without a town: told as the turn ends and as the next begins.)
+        (64_000, Key::Return),
         (66_000, Key::Return),
         (70_000, Key::Escape),
         (71_000, Key::Return),
     ];
-    let Some((lines, end)) = timed(&keys, 0, 80_000) else {
+    let Some((lines, end)) = timed(pressed(&keys), 0, 80_000, "") else {
         return;
     };
     let asked = "Escape: the quit question";
@@ -93,6 +110,46 @@ fn outlasts() {
     let all = [asked, &answered("Stays"), asked, &answered("Parts")];
     assert_eq!(told(&lines), all, "{lines:#?}");
     assert_eq!(end, End::MainMenu);
+}
+
+#[test]
+fn a_lone_human_s_turns_run_out_one_after_another_with_nobody_there() {
+    deep(nobody_there);
+}
+
+/// As the test says (E24's soak): a minute's turns, the expiry's box closed by its own 15 s each time. In
+/// the second one the hero's screen is asked for while he walks and opens as he stands, before the reach
+/// and the way under the mouse asked of the host there came: once the time run out closed it they came
+/// and ran the loop again from 0, where the first turn's timer was met once more and told as one begun:
+/// that turn's expiry put at 0, the days before played again.
+fn nobody_there() {
+    let town = "towns = [{ at = [25, 20], faction = 0, owner = 0, buildings = \"fort\" }]\n";
+    let mut inputs = vec![(79_000, Event::Pointer(Some((424, 312))))];
+    inputs.extend(pressed(&[(80_000, Key::Down)]));
+    inputs.extend(pressed(&[(80_100, Key::Return)]));
+    let Some((lines, end)) = timed(inputs, 0, 330_000, town) else {
+        return;
+    };
+    let closed = |l: &String| l.contains("the hero screen closed: the turn is over");
+    assert!(lines.iter().any(closed), "{lines:#?}");
+    let told = |what: &str| {
+        let told = lines
+            .iter()
+            .filter_map(|l| l.trim_start().split_once(" ms: "));
+        let told = told.filter(|(_, line)| line.starts_with(what));
+        told.map(|(ms, _)| ms.parse::<u32>().unwrap())
+            .collect::<Vec<_>>()
+    };
+    let (out, next) = (told("the turn's time ran out"), told("End Turn, its time"));
+    assert_eq!((out.len(), next.len()), (4, 4), "{lines:#?}");
+    // Each box its 15 s, each turn its whole minute from its start on the screen.
+    for (out, next) in out.iter().zip(&next) {
+        assert!((15_000..15_100).contains(&(next - out)), "{lines:#?}");
+    }
+    for (next, out) in next.iter().zip(&out[1..]) {
+        assert!((60_000..64_000).contains(&(out - next)), "{lines:#?}");
+    }
+    assert_eq!(end, End::Quit);
 }
 
 #[test]

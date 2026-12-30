@@ -452,7 +452,11 @@ moved.
   an input (`window.rs`, `after`); the hero list's spell points a day behind for a hero that had cast (told after the turn's start); a hero gone from the map for good
   when another was hired on the gate he had set out from, or when he was met again after going out of sight; **a monster's attack where a hero lands
   from his boat**, whose battle never showed (`Then::Landed`); the last human of a hot seat, his turn's time out, a whole day on the old day's map
-  (`end_turn`); the mouse-over's hero list after a hero lost (`Hover::unlist`).
+  (`end_turn`); the mouse-over's hero list after a hero lost (`Hover::unlist`); a combined artifact a relic became, whose own picture was not
+  loaded where it was uncovered later: play ended with the error, in `master` since #1881 too (`Painter::became`); **the map gone back to its
+  first turn's end**: a screen opened as a walk ended and closed by the turn's time gave the host's answers of its first millisecond then, the
+  loop ran again from 0 and its first turn's timer was told as a new one (`timer_told`; `Replay::after` keeps the change before the shown one, so
+  that such an answer runs the loop again from there and not through the whole game; it did in each hidden battle of a hot seat's timed turn).
 - **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
   point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 

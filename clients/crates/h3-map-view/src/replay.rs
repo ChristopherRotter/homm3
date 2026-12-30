@@ -1250,18 +1250,16 @@ impl Replay {
     }
 
     /// The first change after `t`, the loop run until one comes or `limit` milliseconds past `t`
-    /// (none then); the changes before the one shown at `t` forgotten.
+    /// (none then); the changes before the one shown at `t` forgotten but the last of them: what is
+    /// answered at the shown one's own millisecond (the ways looked at as a town screen opened over it)
+    /// runs the loop again from there, not from 0.
     ///
     /// # Errors
     /// As [`Replay::at`].
     pub fn after(&mut self, t: u32, limit: u32) -> Result<Option<Change>, (u32, Unplayable)> {
-        if self.now.0.t <= t {
-            self.kept.clear();
-        } else {
-            while self.kept.get(1).is_some_and(|(c, _)| c.t <= t) {
-                self.kept.pop_front();
-            }
-        }
+        let shown = self.kept.partition_point(|(c, _)| c.t <= t);
+        let before = shown.saturating_sub(usize::from(self.now.0.t > t));
+        self.kept.drain(..before.saturating_sub(1));
         let until = t.saturating_add(limit);
         while self.now.0.t <= t && self.t < until {
             self.run_to(self.t.saturating_add(1))?;

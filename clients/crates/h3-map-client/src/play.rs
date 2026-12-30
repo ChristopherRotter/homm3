@@ -2708,11 +2708,6 @@ where
         self.split().1.runs(now)
     }
 
-    /// Whether the viewer is an in-process game's one human (no hot seat's hand-over, no server).
-    fn alone(&self) -> bool {
-        self.seated.is_none() && !self.hot.online()
-    }
-
     /// Whether the turn the view shows is the one running ([`shows`]).
     fn shows(&self) -> bool {
         shows(self.hot, self.player, self.shown)

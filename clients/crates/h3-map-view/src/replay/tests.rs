@@ -155,11 +155,11 @@ fn the_change_shown_at_a_time_and_the_next() {
     // Run ahead, an earlier time is still kept.
     assert_eq!(r.at(400).unwrap().t, 360);
     assert_eq!(r.at(200).unwrap(), at_180);
-    // What comes after one shown forgets the ones before it.
+    // What comes after one shown forgets the ones before it but the last (E24's soak).
     assert_eq!(r.after(400, 1_000).unwrap().unwrap().t, 500);
-    assert_eq!(r.at(200).unwrap().t, 360);
+    assert_eq!(r.at(0).unwrap(), at_180);
     assert_eq!(r.after(500, 1_000).unwrap().unwrap().t, 720);
-    assert_eq!(r.at(0).unwrap().t, 500);
+    assert_eq!(r.at(0).unwrap().t, 360);
     r.restart();
     assert_eq!(r.at(0).unwrap(), first);
 }
@@ -241,8 +241,12 @@ fn an_action_given_at_a_time_shown_runs_again_from_0() {
     let mut r = idle();
     let at_180 = r.after(0, 1_000).unwrap().unwrap();
     assert_eq!(r.after(at_180.t, 1_000).unwrap().unwrap().t, 360);
-    // Before the change shown: none kept before it, the loop from 0 (the action at 0 still not
-    // played).
+    assert_eq!(r.after(360, 1_000).unwrap().unwrap().t, 500);
+    // At the change shown's own time: from the one before it.
+    let mut own = r.clone();
+    own.give(360, Action::Scroll(Direction::South));
+    assert_eq!(own.ran(), 180);
+    // Before that one too: none kept before it, the loop from 0 (the action at 0 still not played).
     r.give(100, Action::Scroll(Direction::South));
     assert_eq!(r.ran(), 0);
     let scrolled = r.at(100).unwrap();
