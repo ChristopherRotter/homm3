@@ -115,6 +115,12 @@ class CommandFiles(unittest.TestCase):
             self.assertIn(played[-1], ("quit", "over"), path.name)
             self.assertEqual(played.count("quit") + played.count("over"), 1, path.name)
 
+    def test_a_game_over_in_its_lines_may_expect_after_it(self):
+        over = ["over", "", "# its report", "expect play ended: Load"]
+        self.assertTrue(h3play.at_over(over))
+        self.assertFalse(h3play.at_over(["wait 2", *over]))
+        self.assertFalse(h3play.at_over(["quit", "expect play ended"]))
+
     def test_the_games_in_parts_read(self):
         # The files a script of the same name plays in parts, `== <part>` the head of each: every
         # line of a part is one of the commands.

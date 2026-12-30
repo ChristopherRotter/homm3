@@ -787,8 +787,11 @@ MCL-Q49, another builder's.)
   `key-enter` against the viewer 0 pixels in 9 frames (its scroll speed is 0, now named in the sequence: the
   recording had it, the viewer took 1); `key-enter-hero` and `gate-arrows` against play (§9.111, §9.118); the drag
   (§9.117); a walk on a road with `road_step_sounds` starts `horse22.wav`, without it `horse02.wav`.
-- **After it:** the map's keys N and L (`MCL-STUB-184` lifted, §9.111), read in the code, no recording. **Left:**
-  `leave.window.txt` played on the next build.
+- **After it:** the map's keys N and L (`MCL-STUB-184` lifted, §9.111), read in the code, no recording.
+- **On the final binaries** (1586da26a and b61ac6022): `leave.window.txt` (N's question closed by Escape, L's taken: play
+  ends in Load), the same with N taken (`NewGame`), both keys nothing in a hot seat; `ally-events.window.txt` with its five
+  commands; `refused.online.window.sh`, both refusals in M8's two boxes, the dialog as it was. Mended for them: `h3play.py`
+  takes `expect` lines after `over`, the refused Host's script the window's new title.
 - **For the epic:** a kept window game that presses Enter where no box is
   open now opens the hero's or the town's screen, as the original.
 
