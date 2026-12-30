@@ -384,6 +384,7 @@ impl Loop {
         // next), the slot left told ([`Loop::slots_left`]).
         self.walking = None;
         self.slots_left.extend(slot);
+        slot.into_iter().for_each(|slot| self.unlisted(slot));
         self.kingdom.selected = Selected::None;
         self.buttons.left = !self.buttons.off;
         // Its slot out of the kingdom's list at once (`hero_leave_game` 0x4D9EC0: recorded,

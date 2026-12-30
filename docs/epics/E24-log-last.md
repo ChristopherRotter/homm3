@@ -449,7 +449,10 @@ moved.
   turn's end waited for its close for ever), -6 (it held back the viewer's turn and an attack on him), -7 (asked right after a walk too), -9
   (play's report told of a box closed that stays: the defended battle's and those after a hidden one). R-join-8: as the user answered
   MCL-Q149, the seat kept; `MCL-Q548`. **Found by the soak and mended:** the hang above and #1888's; a host's box told in the millisecond of
-  an input (`window.rs`, `after`); the hero list's spell points a day behind for a hero that had cast (told after the turn's start).
+  an input (`window.rs`, `after`); the hero list's spell points a day behind for a hero that had cast (told after the turn's start); a hero gone from the map for good
+  when another was hired on the gate he had set out from, or when he was met again after going out of sight; **a monster's attack where a hero lands
+  from his boat**, whose battle never showed (`Then::Landed`); the last human of a hot seat, his turn's time out, a whole day on the old day's map
+  (`end_turn`); the mouse-over's hero list after a hero lost (`Hover::unlist`).
 - **Left:** nothing of the package. A `Walk`'s pace is not in the journal: a restored game's walk goes on at Walk Speed 2's. ADR-0017
   point 13 and `docs/06-security.md`'s walk row want the server's half written in (shared paths, told to the lead).
 

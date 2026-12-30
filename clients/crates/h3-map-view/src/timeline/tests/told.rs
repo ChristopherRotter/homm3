@@ -5,7 +5,7 @@
 use super::*;
 
 use super::waiting::{waiting, waiting_start};
-use crate::live::{Boat, Drawn, Facing, LiveBoat, LiveHero};
+use crate::live::{Boat, ChosenHero, Drawn, Facing, LiveBoat, LiveHero};
 use crate::reach::Hosted;
 use crate::replay::Replay;
 use crate::timeline::{Added, End, SeenHero, Steps};
@@ -51,6 +51,43 @@ fn explored(l: &Loop, at: Pos) -> bool {
 /// The map's hero `index`'s tile, none for one off it.
 fn stands(l: &Loop, index: usize) -> Option<Pos> {
     (!l.left.contains(&index)).then(|| l.heroes[index].at)
+}
+
+#[test]
+fn a_beaten_hero_leaves_the_mouse_over_s_list_with_the_kingdom_s() {
+    // E24's soak: the first of three lost in a battle, the slots after his named the hero before them
+    // until the next day: the first opened no screen, the second the first's.
+    let mut l = standing();
+    let facts = l.hover.as_ref().unwrap().facts();
+    let ids: Vec<u8> = facts.heroes.iter().map(|h| h.0).collect();
+    let list: Vec<(u8, Option<usize>)> = ids.iter().copied().zip((0..).map(Some)).collect();
+    Arc::make_mut(l.hover.as_mut().unwrap()).relist(&list);
+    let (lists, ..) = choosing("choose-lists");
+    let chosen = lists.chosen.heroes[0].clone().unwrap();
+    l.chosen.heroes = (0..3)
+        .map(|hero| {
+            Some(ChosenHero {
+                hero,
+                ..chosen.clone()
+            })
+        })
+        .collect();
+    l.kingdom.heroes = vec![lists.kingdom.heroes[0]; 3];
+    // (A recording's next day is chosen by the start's list: kept.)
+    l.live = false;
+    l.unlisted(0);
+    assert_eq!(l.map_hero(0), Some(0));
+    l.live = true;
+    l.leave_list(0);
+    let listed = &l.hover.as_ref().unwrap().facts().hero_list;
+    assert_eq!(listed.iter().map(|h| h.0).collect::<Vec<_>>(), ids[1..]);
+    assert_eq!(
+        (l.map_hero(0), l.map_hero(1), l.map_hero(2)),
+        (Some(1), Some(2), None)
+    );
+    // A slot the list does not hold changes nothing.
+    l.unlisted(2);
+    assert_eq!(l.map_hero(1), Some(2));
 }
 
 #[test]
