@@ -441,7 +441,8 @@ moved.
 - **Mended after the join** (2026-12-30): **R-join-2**, a turn's time out in a walk that ends in a fight: the session read the walk's whole
   time between the battle's start and its hand-over and ended the turn there (a shown battle fought with Defend alone before its first
   frame, a hidden one's result never seen); on this machine no clock is read while a battle of a human's is held (`Seats::elapse`; its
-  test `a_turn_s_time_out_in_a_walk_ends_after_the_battle_the_walk_began`). **An event on the tile before a walk's last** (the soak: The
+  test `a_turn_s_time_out_in_a_walk_ends_after_the_battle_the_walk_began`). **R-last-2**: a level-up the battle ends in lies in the same pause; play's clock
+  stands until it is answered, so that the walk's time is counted then (`Reader::levels`). **An event on the tile before a walk's last** (the soak: The
   Newcomers, seed 3029, day 1): the map took the engine's end there for a visit from beside, walked the hero on, and its guards' battle
   never showed, so that the turn could not end; in `master` since #1881 too (`Move::ends_short`).
 - **Escape in play and the soak** (§9.77, §9.78): built after the package. The join's review of Escape: R-join-5 (its question gone at the

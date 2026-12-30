@@ -108,9 +108,9 @@ fn mana(info: &HeroInfo) -> i64 {
 /// day's are told after its turn's start (`GameDetails`), which made the table with the day before's
 /// (E24's soak: the list's mana bars a day behind).
 pub(super) fn mana_told(table: &mut Value, observation: &GameObservation) {
-    let kingdom = table.get_mut("kingdom");
-    let heroes = kingdom.and_then(|k| k.get_mut("heroes"));
-    let rows = heroes.and_then(Value::as_array_mut);
+    let rows = (table.get_mut("kingdom"))
+        .and_then(|kingdom| kingdom.get_mut("heroes"))
+        .and_then(Value::as_array_mut);
     let told = kingdom_heroes(observation).into_iter().map(|h| mana(h.2));
     for (row, told) in rows.into_iter().flatten().zip(told) {
         row.as_array_mut()

@@ -1178,6 +1178,43 @@ fn a_computers_hero_come_into_sight_walks_as_a_known_one() {
 }
 
 #[test]
+fn a_hero_hired_where_a_walk_set_out_leaves_its_walker_on_the_map() {
+    // E24's soak: a computer's hero walks off its town's gate and another is hired there, told at the
+    // walk's last end, before the walker's place among the map's heroes is written: he was taken for
+    // one standing under the new hero and left the map for good.
+    let (mut start, ..) = computing("ai-walk");
+    start.turns.truncate(1);
+    start.turns[0].open = true;
+    let walk = &mut start.turns[0].walks[0];
+    let last = walk.steps.last().unwrap().at;
+    let gate = start.heroes[walk.hero].at;
+    let hired = SeenHero {
+        hero: LiveHero {
+            at: gate,
+            class: 2,
+            owner: 1,
+            facing: Facing::Right,
+            boat: None,
+        },
+        id: 98,
+        own_name: false,
+    };
+    walk.ends = vec![End {
+        after: walk.steps.len(),
+        seen: true,
+        told: Sighted {
+            heroes: vec![hired],
+            ..Sighted::default()
+        },
+        ..End::default()
+    }];
+    let l = run_from(&start, "ai-walk", 3000);
+    let new = start.heroes.len();
+    assert_eq!((l.left.len(), l.heroes.len()), (0, new + 1));
+    assert_eq!((l.hero.map(|h| h.at), l.heroes[new].at), (Some(last), gate));
+}
+
+#[test]
 fn a_computers_turn_the_record_ends_in() {
     // E24 M4 T6 (the reviewer's R1-1): the turn under way at a record's end: its walk played, the
     // map then left in its screen (kind 5, the shield), waiting for nothing; no next turn asked

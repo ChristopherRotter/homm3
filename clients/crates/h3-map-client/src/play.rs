@@ -899,6 +899,8 @@ struct Kept {
     since: Option<u64>,
     /// The host's time held so far.
     held: u64,
+    /// The hold under way is a level-up's ([`Reader::levels`]).
+    levels: bool,
     /// The chat's lines, oldest first.
     chat: Vec<(Said, Option<u64>)>,
     /// The warning's sound's length once read (E24 M5 T8, F4, R4-7:
@@ -1021,6 +1023,7 @@ impl Kept {
 
     /// The session's clock running again from the host's `now`.
     fn release(&mut self, now: u64) {
+        self.levels = false;
         if let Some(since) = self.since.take() {
             self.held = self.held.saturating_add(now.saturating_sub(since));
         }
@@ -1358,12 +1361,15 @@ where
         // Another human's level-up held in the viewer's turn (E24 M5 T9b, `MCL-STUB-19` lifted):
         // asked in the view, answered through its owner's seat (the clock read first, as a
         // command's; the session stops the turn's timer while it holds).
-        if let Some(other) = self.held_other() {
+        let refused = if let Some(other) = self.held_other() {
             self.elapse(self.kept.clock(now))?;
             let refused = self.hot.play(other, GameCommand::Answer { answer })?;
-            return Ok(refused.map(|why| format!("{why:?}")));
-        }
-        self.command(now, GameCommand::Answer { answer })
+            refused.map(|why| format!("{why:?}"))
+        } else {
+            self.command(now, GameCommand::Answer { answer })?
+        };
+        self.split().1.levels(now);
+        Ok(refused)
     }
 
     fn revisit(&mut self, now: u64, hero: u16) -> Result<Option<String>, String> {
@@ -2137,8 +2143,15 @@ where
     // Another human's level-up the battle left holding the game (E24 M5 T8, F1, R1-2: a two
     // humans' battle's defender that won, GAM-BAT-008) is asked in the view since E24 M5 T9b
     // (`MCL-STUB-19` lifted, `held_level`): the viewer's turn runs on meanwhile.
+    //
+    // The levels it ended in lie inside the battle's pause (R-last-2; 0x4AD4AC to 0x4AE942): the clock
+    // held until the last is answered.
     fn returned(&mut self, now: u64) -> Result<bool, String> {
-        self.kept.release(now);
+        if !self.hot.online() && self.hot.held().is_some() {
+            self.kept.levels = true;
+        } else {
+            self.kept.release(now);
+        }
         // Over the wire the map's events that end the battle come after the battle seat saw its
         // end (E24 M8 T6b1: a defender's level-ups among them, which the view lays out next).
         self.hot.await_end()?;
@@ -2435,6 +2448,7 @@ where
     /// # Errors
     /// The session's.
     fn tick(&mut self, now: u64) -> Result<bool, String> {
+        self.levels(now);
         let at = self.clock.clock(now);
         // A server's frames read at each pass (E24 M8 T5a): its clock and the others' moves.
         if !*self.read || self.hot.online() || self.hot.deadline().is_some_and(|d| d <= at) {
@@ -2443,6 +2457,25 @@ where
         }
         // Waiting through the others' turns (E24 M8 T5a) the view's turn passed by design.
         Ok(self.waits || self.runs(now))
+    }
+
+    /// On this machine play's clock stands at the host's `now` while a level-up holds the game (R-last-2):
+    /// its time is no turn's (the session's own hold, MCL-Q75 (b)), and what ran before it is counted by
+    /// the first reading after its answer.
+    fn levels(&mut self, now: u64) {
+        if self.hot.online() {
+            return;
+        }
+        if self.hot.held().is_some() {
+            // (One held already, a waiting view's or one before its timer's start, stays theirs.)
+            if self.clock.since.is_none() {
+                self.clock.hold(now);
+                self.clock.levels = true;
+            }
+        } else if self.clock.levels {
+            self.clock.release(now);
+            self.runs(now);
+        }
     }
 
     /// [`window::Session::passed`]: the turn the view shows over closes what is hosted over it, the
