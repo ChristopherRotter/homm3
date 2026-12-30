@@ -74,7 +74,7 @@ another waits. While checks and long builds both wait, one slot runs each. A job
 
 ## The soak
 
-`h3-map-view soak <map> …` plays the client by itself for days of a game (`clients/capture/README.md`, "The soak"). Run it from the
+`h3-map-view soak <map> …` plays the client by itself for days of a game (`clients/capture/README.md`, "A game that plays itself"). Run it from the
 first join on: one process, `nice -n 19`, outside `play` (it opens no window), many small maps for a week each, hot seats with a
 turn's timer too. In E24's last run it found what no builder's game, no review and no CI had: fights never shown, heroes gone from
 the map, turns that could not end.
