@@ -742,6 +742,15 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    the wire `GameQuery::Rumour` and `GameAnswer::Rumour`. A Grail rumour tells the region of the
    map's thirds and the level, or the tile's terrain, **never the place** (MCL-Q223 (3) amends E09
    decision 284's "the direction alone").
+   **E24 L8b** (the map-client sub-lane's, `cross-lane`; GAM-SCN-001; MCL-Q559; design note `E24-design-last.md` §9.86, §9.87):
+   **the scenario information is a query**, one answer for every player of the game, on any turn, and none for anyone else:
+   `h3_game::scenario(state, rules)` gives the difficulty, **each player's faction and first hero as the game was begun, a Random
+   choice as drawn**, and what the special conditions name: a town with its name and whether it has a Fort, a Citadel or a Castle
+   now, a hero by its id, a monster by its creature, its level and the part of the map it stands in (thirds of its side), **never
+   its tile**. The original shows every player the same. It is the one place that tells another player's faction: the observation
+   still keeps it to its owner, and the env's has none of this. The factions and first heroes as begun are kept from the build,
+   not hashed; nothing is drawn or written and no event tells it. On the wire `GameQuery::Scenario` and `GameAnswer::Scenario`
+   (protocol v173), the host adding the map's header.
 3. **Turn groups.** A day is a schedule: an ordered list of turn groups, each a set of players
    who act together. A group's turn starts with each context's start-of-turn step for its
    players and ends when each of them has ended its turn or left the game. After the last group
@@ -1218,6 +1227,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    - **The visit's rest after a won guards' battle** (a pickup, the rewards, the Pyramid's spell)
      is held by the game and given once the winner's level-ups are answered (at once when there
      are none), as the original gives the levels first (E08 decision 141).
+     **A visit that goes on is told so** (E24 L4): `VisitResumed { player, hero, rest }`, to the
+     hero's owner alone, right before what the rest tells, so that a viewer knows where the
+     battle's or the guard's part ends (`rest`: the entered object, what a won battle gives, the
+     event on the tile, a teleporter's jump); none for a hero no longer its owner's on the map.
 
    Each of increment 7's questions is its owner's alone, holds no one else and blocks its owner's
    `EndTurn` like an offer.
@@ -1339,7 +1352,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
      army keeping one creature), `Buy { entry, pay }` (an unsold entry at its price; refused
      before paying when the hero cannot receive the artifact, A-46 fixed), `Leave`; an answer of a
      screen the object lacks is refused. Its view shows the screens with their rates, the stock
-     and the recipients.
+     and the recipients. **`Ask { resource, to }`** (E24 L5b; ADV-MKT-009, CPU-TWN-015): a computer's
+     alone, beside its gifts, to a human ally; it moves nothing, opens nothing and tells the asked
+     player alone (`ResourceAsked`, the asker and the resource, no amount). Refused for a human
+     asker and for a recipient that is the actor, a computer, defeated or no ally.
    - **An Altar of Sacrifice** (GAM-DEC-012), answered **`Altar(AltarAnswer)`**:
      `Artifacts(places)` (at most 23, none kept), `Creatures(amounts by slot)` (one creature kept),
      each with a total above 0 and only where the hero's class's faction allows it, and `Leave`.
@@ -2952,3 +2968,6 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   13 with the server's half (13.8), the visit from beside and the last step not paid as steps of
   their own (13.1, 13.3, 13.4), as built. A turn's time that runs out in a walk walks it out, as the original's (13.8, point 6; F5
   had it stopped).
+- 2026-12-30 (E24 L4, L5b and L8b `shared/`; MCL-Q559 (a), the user, 2026-12-29; protocol v173): point 2, the scenario
+  information as a query, the same answer for every player; point 6, a visit that goes on told to its hero's owner, and a
+  computer's request for a resource told to the ally asked.
