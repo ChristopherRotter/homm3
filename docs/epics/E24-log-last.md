@@ -392,6 +392,12 @@ Rules: CPU-TRN-008 new, ADV-FOG-004 amended; ADR-0016 point 6 amended (#1857), `
 - **Twenty-five days on `War of the Mighty.h3m`** (seven computers, Quick Combat), with the client before the review and after it: the same
   5 293 commands and hash; the loop's longest pass without asking for input 185 and 205 ms, on a machine with ten other jobs. Four
   days had 49 ms at most (L2). So the pause grows with the game, and R-l6-7's search was not what it is made of.
+- **After the join's review** (L2's hot seat): R-join-1, a computer's attack on the human whose view does not show was never handed over
+  once a human had walked by a path: the attack was found in the other's record by counting messages, and L7 tells nothing of an
+  unseen step. The session numbers its commands for the host (`GameOutbound::command`; no wire change); L11's `lent` had the same
+  count. R-join-3, a hidden battle of two humans: the defender's question was answered as the attacker's and play ended with an error; it is his now. Played in a hot seat:
+  `play::tests::computers`, `a_computer_s_attack_on_another_human_is_handed_over_whoever_walked_before_it` (either human's walk, and with
+  Quick Combat), `a_hidden_battle_of_two_humans_asks_the_one_whose_side_is_to_act`.
 - **Left:** that growing pause (each graft reads the whole record anew; to be measured by its parts on a quiet machine); a hero that
   stands still is shown one frame (20 ms: the original shows him as long as its machine thinks, no number to reach).
 

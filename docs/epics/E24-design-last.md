@@ -246,9 +246,16 @@ none, whatever the row GAM-1-8 of the survey says of a siege: the box is a hot s
 - **Another human of the hot seat attacked:** the screen is the last human's (`shown_player`), the battle the attacked
   one's. The engine tells a battle to its sides alone, so the shown human's record lacks it: the seats keep each attack
   (`hot_seat::Attack`) by its command's number and put its `BattleStarted` and `BattleEnded` into the copy of the record the
-  view reads (`Seats::others_attacked`; the kept record stays the session's). Its battle seat, hidden battle's question and
+  view reads (`Seats::others_attacked`; the kept record stays the session's). **The number is the session's**
+  (`GameOutbound::command`, the host's alone: no player is told it), never a count of a player's messages: one who sees nothing
+  of a walk's step is told nothing of it (§9.71, L7), so two humans' counts part with the first walk (R-join-1; `Seats::told_by`
+  for L11's gifts to an ally's hero alike). A command the shown human was not told of has its event put behind his last message
+  before it. Its battle seat, hidden battle's question and
   level-up are the attacked human's (`Seats::fought_as`, `Viewed::fighter`, `Viewed::held_other`), and so is the record a
   hidden battle's boxes are laid out from (`Session::fought`; the shown human's has no snapshot of it).
+- **Two humans of a hot seat in a hidden battle** (Quick Combat, one attacks the other in his own turn): the question is that human's
+  whose side is to act (`Seats::hidden_asks`), its text from his record (`Session::asked_in`), its answer his; the result
+  window and the boxes after it stay the viewer's (R-join-3).
 - **The box** in a hot seat (`Painter::attack_box`): the attacked human's name and crest, framed in the highest human's
   colours, the word by the engine's facts (`hot_seat::attacked`: a town of its at the battle's tile, but a visitor before a
   garrison's hero, fought alone, "Hero").

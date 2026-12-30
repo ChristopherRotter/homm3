@@ -267,6 +267,13 @@ fn a_computer_s_attack_on_another_human_is_handed_over_whoever_walked_before_it(
             }
             reds.end_turn(100).unwrap();
             let mut blues = viewed(hot, (game, rules), BLUE, None, &mut kept);
+            // (A hot seat's names: an attack's box is one's alone.)
+            blues.seated = Some(Seated {
+                names: vec![(0, None), (1, None)],
+                timed: false,
+                computers: false,
+                framed: None,
+            });
             for way in blues_way.iter().filter(|_| walks[1]) {
                 strides(&mut blues, way);
             }
